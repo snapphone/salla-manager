@@ -296,8 +296,19 @@ async def receive_salla_webhook(
             raise HTTPException(status_code=422, detail="Authorization event omitted access token")
         if not isinstance(refresh_token, str) or not refresh_token:
             raise HTTPException(status_code=422, detail="Authorization event omitted refresh token")
-        if "offline_access" not in str(scope).split():
-            raise HTTPException(status_code=422, detail="Salla authorization must include offline_access")
+        if isinstance(scope, str):
+            granted_scopes = set(scope.split())
+        elif isinstance(scope, list):
+            granted_scopes = {str(item) for item in scope}
+        else:
+            granted_scopes = set()
+        required_scopes = {"offline_access", "products.read", "orders.read", "customers.read"}
+        missing_scopes = required_scopes - granted_scopes
+        if missing_scopes:
+            raise HTTPException(
+                status_code=422,
+                detail="Salla authorization is missing required scopes: " + ", ".join(sorted(missing_scopes)),
+            )
         if not isinstance(expires, (int, float)) or expires <= 0:
             raise HTTPException(status_code=422, detail="Authorization event expiry is invalid")
         expires_at = datetime.fromtimestamp(expires, tz=timezone.utc)
