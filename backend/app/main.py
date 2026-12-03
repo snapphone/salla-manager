@@ -5,6 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.endpoints.auth import router as auth_router
+from app.api.v1.endpoints.team import router as team_router
 from app.core.config import settings
 from app.core.database import engine
 
@@ -16,6 +17,7 @@ app = FastAPI(
 )
 
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(team_router, prefix="/api/v1")
 
 
 def verify_api_key(x_api_key: str = Header(...)) -> bool:
