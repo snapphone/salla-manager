@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, String
+from sqlalchemy import Boolean, CheckConstraint, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -7,6 +7,16 @@ from app.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 class Store(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "stores"
+    __table_args__ = (
+        CheckConstraint(
+            "length(currency_code) = 3",
+            name="currency_code_length",
+        ),
+        CheckConstraint(
+            "currency_code = upper(currency_code)",
+            name="currency_code_uppercase",
+        ),
+    )
 
     salla_store_id: Mapped[str | None] = mapped_column(
         String(100),
@@ -24,6 +34,14 @@ class Store(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
     )
 
+    currency_code: Mapped[str] = mapped_column(
+        String(3),
+        nullable=False,
+        default="SAR",
+        server_default="SAR",
+        comment="ISO 4217 currency code configured independently for each store",
+    )
+
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
@@ -33,6 +51,12 @@ class Store(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     user_access = relationship(
         "UserStoreAccess",
+        back_populates="store",
+        cascade="all, delete-orphan",
+    )
+
+    settings = relationship(
+        "StoreSetting",
         back_populates="store",
         cascade="all, delete-orphan",
     )
