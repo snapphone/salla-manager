@@ -15,6 +15,10 @@ depends_on = None
 
 def upgrade() -> None:
     op.add_column("inventory", sa.Column("is_unlimited", sa.Boolean(), server_default=sa.text("false"), nullable=False))
+    op.add_column(
+        "store_connections",
+        sa.Column("granted_scopes", postgresql.JSONB(astext_type=sa.Text()), server_default=sa.text("'[]'::jsonb"), nullable=False),
+    )
     op.create_unique_constraint(
         "uq_order_items_store_order_salla_item",
         "order_items",
@@ -64,6 +68,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_column("store_connections", "granted_scopes")
     op.drop_constraint("uq_order_items_store_order_salla_item", "order_items", type_="unique")
     op.drop_column("inventory", "is_unlimited")
     op.drop_index("ix_sync_logs_created_at", table_name="sync_logs")
