@@ -152,8 +152,12 @@ async def receive_salla_webhook(
     if not raw_body:
         raise HTTPException(status_code=400, detail="Webhook body is empty")
     signature = request.headers.get("x-salla-signature", "")
-    if not verify_salla_signature(
-        raw_body, signature, secret.get_secret_value()
+    accepted_secrets = [secret.get_secret_value()]
+    if settings.salla_webhook_secret_previous is not None:
+        accepted_secrets.append(settings.salla_webhook_secret_previous.get_secret_value())
+    if not any(
+        verify_salla_signature(raw_body, signature, candidate)
+        for candidate in accepted_secrets
     ):
         raise HTTPException(status_code=401, detail="Invalid Salla webhook signature")
 
