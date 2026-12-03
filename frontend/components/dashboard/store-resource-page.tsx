@@ -202,11 +202,10 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
                 <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={"Search " + config.title.toLowerCase() + "…"} />
                 <Button type="submit" variant="secondary"><Search className="size-4" /> Search</Button>
               </form>
-            ) : (
-              <Button variant="secondary" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>
-                <RefreshCw className="size-4" /> Refresh
-              </Button>
-            )}
+            ) : null}
+            <Button variant="secondary" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>
+              <RefreshCw className="size-4" /> Refresh
+            </Button>
             <Button onClick={() => void queueSync()} disabled={!storeId || syncing}>
               <RefreshCw className={"size-4 " + (syncing ? "animate-spin" : "")} />
               {syncing ? "Queueing…" : "Sync now"}
