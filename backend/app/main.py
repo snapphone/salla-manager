@@ -1,76 +1,60 @@
-
-import os
 import secrets
 
-from fastapi import FastAPI, Header, HTTPException, Depends
-from sqlalchemy import create_engine, text
+from fastapi import Depends, FastAPI, Header, HTTPException
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.config import settings
+from app.core.database import engine
 
-APP_NAME = os.getenv("APP_NAME", "Salla Manager API")
-API_KEY = os.environ["API_KEY"]
-DATABASE_URL = os.environ["DATABASE_URL"]
-
-engine = create_engine(
-    DATABASE_URL,
-    pool_pre_ping=True
-)
 
 app = FastAPI(
-    title=APP_NAME,
-    description="Standalone Salla management API for n8n AI agents",
-    version="1.0.0"
+    title=settings.app_name,
+    description="Centralized management API for multiple Salla stores",
+    version="1.0.0",
 )
 
 
-def verify_api_key(
-    x_api_key: str = Header(...)
-):
-    if not secrets.compare_digest(x_api_key, API_KEY):
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid API key"
-        )
-
+def verify_api_key(x_api_key: str = Header(...)) -> bool:
+    expected_key = settings.api_key.get_secret_value()
+    if not secrets.compare_digest(x_api_key, expected_key):
+        raise HTTPException(status_code=401, detail="Invalid API key")
     return True
 
 
 @app.get("/")
-def home():
+def home() -> dict[str, str]:
     return {
-        "application": APP_NAME,
+        "application": settings.app_name,
         "status": "running",
-        "version": "1.0.0"
+        "version": app.version,
     }
 
 
 @app.get("/health")
-def health():
+def health() -> dict[str, str]:
     return {"status": "healthy"}
 
 
 @app.get("/api/v1/status")
-def status(auth: bool = Depends(verify_api_key)):
-
+def status(auth: bool = Depends(verify_api_key)) -> dict[str, str]:
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-
         database_status = "connected"
-
     except SQLAlchemyError:
         database_status = "unavailable"
 
     return {
-        "application": APP_NAME,
+        "application": settings.app_name,
         "api": "online",
-        "database": database_status
+        "database": database_status,
     }
 
 
 @app.get("/api/v1/agent/ping")
-def agent_ping(auth: bool = Depends(verify_api_key)):
+def agent_ping(auth: bool = Depends(verify_api_key)) -> dict[str, object]:
     return {
         "success": True,
-        "message": "n8n agent connected to Salla Manager API"
+        "message": "n8n agent connected to Salla Manager API",
     }
