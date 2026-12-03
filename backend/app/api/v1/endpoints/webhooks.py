@@ -1,0 +1,246 @@
+"""Salla Partner App webhook receiver.
+
+The endpoint verifies the raw-body HMAC before parsing or trusting any payload.
+App authorization tokens are encrypted and persisted immediately; event payloads
+are idempotently recorded without retaining plaintext access/refresh tokens.
+"""
+import hashlib
+import json
+from datetime import datetime, timezone
+from uuid import UUID
+
+import httpx
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.database import SessionLocal, get_db
+from app.models import (
+    AuditLog, OAuthCredential, Store, StoreConnection, WebhookEvent,
+)
+from app.services.credential_encryption import decrypt_token
+from app.services.salla_oauth import save_salla_tokens
+from app.services.salla_webhook_security import verify_salla_signature
+
+router = APIRouter(prefix="/webhooks", tags=["Salla webhooks"])
+MAX_WEBHOOK_BYTES = 1_048_576
+
+
+def _merchant_id(payload: dict) -> str:
+    merchant = payload.get("merchant")
+    if not isinstance(merchant, (str, int)) or isinstance(merchant, bool):
+        raise HTTPException(status_code=422, detail="Webhook merchant identifier is missing")
+    value = str(merchant).strip()
+    if not value or len(value) > 100:
+        raise HTTPException(status_code=422, detail="Webhook merchant identifier is invalid")
+    return value
+
+
+def _store_and_connection(db: Session, merchant_id: str) -> tuple[Store, StoreConnection]:
+    store = db.scalar(select(Store).where(Store.salla_store_id == merchant_id).with_for_update())
+    if store is None:
+        store = Store(
+            salla_store_id=merchant_id,
+            name=f"Salla Store {merchant_id}",
+            currency_code="SAR",
+            is_active=True,
+        )
+        db.add(store)
+        db.flush()
+    connection = db.scalar(
+        select(StoreConnection).where(
+            StoreConnection.store_id == store.id,
+            StoreConnection.provider == "salla",
+        ).with_for_update()
+    )
+    if connection is None:
+        connection = StoreConnection(
+            store_id=store.id,
+            provider="salla",
+            external_account_id=merchant_id,
+            status="pending",
+        )
+        db.add(connection)
+        db.flush()
+    return store, connection
+
+
+def _sync_store_profile(store_id: UUID) -> None:
+    """Best-effort profile enrichment after the webhook has been acknowledged."""
+    with SessionLocal() as db:
+        connection = db.scalar(
+            select(StoreConnection).where(
+                StoreConnection.store_id == store_id,
+                StoreConnection.provider == "salla",
+            )
+        )
+        if connection is None:
+            return
+        credential = db.scalar(
+            select(OAuthCredential).where(OAuthCredential.connection_id == connection.id)
+        )
+        if credential is None:
+            return
+        try:
+            access_token = decrypt_token(
+                credential.encrypted_access_token,
+                connection_id=connection.id,
+                token_type="access",
+                key_version=credential.encryption_key_version,
+            )
+            response = httpx.get(
+                "https://accounts.salla.sa/oauth2/user/info",
+                headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
+                timeout=httpx.Timeout(8.0, connect=3.0),
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except (httpx.HTTPError, ValueError, RuntimeError):
+            return
+        if not isinstance(payload, dict):
+            return
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+        merchant = data.get("merchant") if isinstance(data, dict) else None
+        if not isinstance(merchant, dict):
+            return
+        store = db.get(Store, store_id)
+        if store is None:
+            return
+        name = merchant.get("name")
+        domain = merchant.get("domain")
+        if isinstance(name, str) and name.strip():
+            store.name = name.strip()[:200]
+        if isinstance(domain, str) and domain.strip():
+            store.domain = domain.strip()[:255].lower()
+        db.commit()
+
+
+@router.post("/salla")
+async def receive_salla_webhook(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> dict:
+    secret = settings.salla_webhook_secret
+    if secret is None:
+        raise HTTPException(status_code=503, detail="Salla webhook verification is not configured")
+
+    strategy = request.headers.get("x-salla-security-strategy", "")
+    if strategy.lower() != "signature":
+        raise HTTPException(status_code=401, detail="Unsupported Salla webhook security strategy")
+
+    raw_body = await request.body()
+    if not raw_body or len(raw_body) > MAX_WEBHOOK_BYTES:
+        raise HTTPException(status_code=413, detail="Webhook body is empty or too large")
+    signature = request.headers.get("x-salla-signature", "")
+    if not verify_salla_signature(
+        raw_body, signature, secret.get_secret_value()
+    ):
+        raise HTTPException(status_code=401, detail="Invalid Salla webhook signature")
+
+    try:
+        payload = json.loads(raw_body)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise HTTPException(status_code=400, detail="Webhook body must be valid JSON") from None
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Webhook payload must be a JSON object")
+
+    event_name = payload.get("event")
+    if not isinstance(event_name, str) or not event_name or len(event_name) > 120:
+        raise HTTPException(status_code=422, detail="Webhook event name is invalid")
+    merchant_id = _merchant_id(payload)
+    event_key = hashlib.sha256(raw_body).hexdigest()
+
+    sanitized = dict(payload)
+    event_data = payload.get("data")
+    if isinstance(event_data, dict):
+        sanitized_data = dict(event_data)
+        sanitized_data.pop("access_token", None)
+        sanitized_data.pop("refresh_token", None)
+        sanitized["data"] = sanitized_data
+
+    event = WebhookEvent(
+        merchant_id=merchant_id,
+        event_name=event_name,
+        event_key=event_key,
+        payload=sanitized,
+        status="received",
+    )
+    db.add(event)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        return {"received": True, "duplicate": True}
+
+    store = None
+    if event_name.startswith("app."):
+        store, connection = _store_and_connection(db, merchant_id)
+        event.store_id = store.id
+
+    if event_name == "app.store.authorize":
+        if not isinstance(event_data, dict):
+            raise HTTPException(status_code=422, detail="Authorization event data is missing")
+        access_token = event_data.get("access_token")
+        refresh_token = event_data.get("refresh_token")
+        expires = event_data.get("expires")
+        scope = event_data.get("scope", "")
+        if not isinstance(access_token, str) or not access_token:
+            raise HTTPException(status_code=422, detail="Authorization event omitted access token")
+        if not isinstance(refresh_token, str) or not refresh_token:
+            raise HTTPException(status_code=422, detail="Authorization event omitted refresh token")
+        if "offline_access" not in str(scope).split():
+            raise HTTPException(status_code=422, detail="Salla authorization must include offline_access")
+        if not isinstance(expires, (int, float)) or expires <= 0:
+            raise HTTPException(status_code=422, detail="Authorization event expiry is invalid")
+        expires_at = datetime.fromtimestamp(expires, tz=timezone.utc)
+        save_salla_tokens(
+            db,
+            connection_id=connection.id,
+            access_token=access_token,
+            refresh_token=refresh_token,
+            expires_at=expires_at,
+            external_account_id=merchant_id,
+        )
+        event.status = "processed"
+        event.processed_at = datetime.now(timezone.utc)
+        db.add(AuditLog(
+            store_id=store.id,
+            action="salla.app_authorized",
+            resource_type="store_connection",
+            resource_id=str(connection.id),
+            details={"provider": "salla", "scope": str(scope)},
+        ))
+        background_tasks.add_task(_sync_store_profile, store.id)
+
+    elif event_name == "app.uninstalled":
+        if store is not None:
+            connection = db.scalar(
+                select(StoreConnection).where(
+                    StoreConnection.store_id == store.id,
+                    StoreConnection.provider == "salla",
+                ).with_for_update()
+            )
+            if connection is not None:
+                credential = db.scalar(
+                    select(OAuthCredential).where(
+                        OAuthCredential.connection_id == connection.id
+                    )
+                )
+                if credential is not None:
+                    db.delete(credential)
+                connection.status = "disconnected"
+                db.add(AuditLog(
+                    store_id=store.id,
+                    action="salla.app_uninstalled",
+                    resource_type="store_connection",
+                    resource_id=str(connection.id),
+                    details={"provider": "salla"},
+                ))
+            event.status = "processed"
+            event.processed_at = datetime.now(timezone.utc)
+
+    db.commit()
+    return {"received": True, "event": event_name}
