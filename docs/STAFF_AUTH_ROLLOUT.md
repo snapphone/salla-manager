@@ -52,7 +52,7 @@ Optional settings and defaults:
 
 ## One-time database migration
 
-The migration chain creates `refresh_sessions`, adds `created_at` to `audit_logs`, creates store-scoped products, variants, inventory, inventory movements, customers, orders, and order items, adds the idempotent `webhook_events` inbox, and creates store-scoped `sync_jobs` and `sync_logs` tables. It does not delete or reset existing user, store, currency, OAuth, or audit data.
+The migration chain creates `refresh_sessions`, adds `created_at` to `audit_logs`, creates store-scoped products, variants, inventory, inventory movements, customers, orders, and order items, adds the idempotent `webhook_events` inbox, creates store-scoped `sync_jobs` and `sync_logs` tables, records per-store granted OAuth scopes, represents unlimited stock explicitly, and adds an idempotent Salla order-item key. It does not delete or reset existing user, store, currency, OAuth, or audit data.
 
 Before applying it, create and verify a fresh PostgreSQL backup using the established backup procedure. Then, after the new image is built and the API container is running the new code:
 
@@ -101,7 +101,7 @@ The frontend must send cookies for refresh/logout requests (`credentials: "inclu
 - Confirm the migration head and `alembic check` are clean.
 - Confirm Super Admin creation is one-time and does not grant platform-admin status to ordinary Admin role users.
 
-Do not deploy this branch until these checks pass. Rate limiting, password reset/change flows, session/device management UI, and full RBAC-protected business endpoints remain follow-up work.
+Do not deploy this branch until these checks pass. Rate limiting, password reset/change flows, and session/device management UI remain follow-up security work.
 
 
 ## Store, team, and audit APIs
@@ -139,7 +139,7 @@ Staff and store-management routes require a Bearer access token. The Salla webho
 | GET | `/api/v1/stores/{store_id}/orders` | List orders |
 | GET | `/api/v1/stores/{store_id}/orders/{order_id}` | Read order and item snapshots |
 | GET | `/api/v1/stores/{store_id}/customers` | Search customers |
-| POST | `/api/v1/webhooks/salla` | Verify Salla signature and process app authorization/uninstallation events |
+| POST | `/api/v1/webhooks/salla` | Verify Salla signature, process app lifecycle events, and queue store syncs |
 | POST | `/api/v1/stores/{store_id}/sync-jobs` | Queue products, inventory, customers, orders, or full sync |
 | GET | `/api/v1/stores/{store_id}/sync-jobs` | List sync jobs |
 | GET | `/api/v1/stores/{store_id}/sync-jobs/{job_id}` | Read sync job and logs |
@@ -163,25 +163,23 @@ After reviewing the build output, recreate only the API service:
 
 ~~~bash
 docker compose up -d --no-deps api
-docker compose up -d --no-deps worker
 docker compose ps api postgres
 docker compose logs --tail=100 api
 ~~~
 
-Build and run the isolated test image (it includes pytest; the production API image intentionally does not):
+Run compile and migration-head checks inside the API container:
+
+~~~bash
+docker compose exec -T api python -m compileall -q app
+docker compose exec -T api python -m alembic heads
+docker compose exec -T api python -m alembic current
+~~~
+
+Run tests in the isolated test image (pytest is intentionally not installed in the production API image):
 
 ~~~bash
 docker build -f backend/Dockerfile.test -t salla-manager-api-test backend
 docker run --rm salla-manager-api-test
-~~~
-
-Run compile and Alembic checks inside the API container:
-
-~~~bash
-docker compose exec -T api python -m compileall -q app
-docker compose exec -T api python -m pytest -q
-docker compose exec -T api python -m alembic heads
-docker compose exec -T api python -m alembic current
 ~~~
 
 Before migration, verify the current revision is 3e9a7c1d5b82, make and validate a fresh PostgreSQL backup, then apply the additive migrations:
@@ -192,7 +190,15 @@ docker compose exec -T api python -m alembic current
 docker compose exec -T api python -m alembic check
 ~~~
 
-Expected final revision: 5d8c2a91f6b4. Stop if any command fails; do not reset the database or remove Docker volumes.
+Expected final revision: 5d8c2a91f6b4. Only after the migration succeeds, start the isolated sync worker:
+
+~~~bash
+docker compose up -d --no-deps worker
+docker compose ps api postgres worker
+docker compose logs --tail=100 worker
+~~~
+
+Stop if any command fails; do not reset the database or remove Docker volumes.
 
 ## Current implementation boundaries
 
