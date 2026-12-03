@@ -18,6 +18,8 @@ _SENSITIVE_SETTING_KEYS = {
     "token", "access_token", "refresh_token", "oauth_token",
     "secret", "client_secret", "password", "api_key",
     "authorization", "private_key", "encryption_key",
+    "accesstoken", "refreshtoken", "oauthtoken", "clientsecret",
+    "apikey", "privatekey", "encryptionkey",
 }
 
 
@@ -25,8 +27,9 @@ def _contains_sensitive_setting(value: object) -> bool:
     if isinstance(value, dict):
         for key, nested in value.items():
             normalized = str(key).strip().lower().replace("-", "_")
-            if normalized in _SENSITIVE_SETTING_KEYS or any(
-                normalized.endswith(suffix)
+            compact = normalized.replace("_", "")
+            if normalized in _SENSITIVE_SETTING_KEYS or compact in _SENSITIVE_SETTING_KEYS or any(
+                normalized.endswith(suffix) or compact.endswith(suffix.replace("_", ""))
                 for suffix in ("_token", "_secret", "_password", "_api_key", "_private_key")
             ):
                 return True
