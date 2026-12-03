@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import DateTime, ForeignKey, ForeignKeyConstraint, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, ForeignKeyConstraint, Integer, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base
@@ -21,7 +21,7 @@ class SyncJob(UUIDPrimaryKeyMixin, Base):
     max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=5, server_default="5")
     records_processed: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     dedupe_key: Mapped[str | None] = mapped_column(String(180), nullable=True)
-    cursor: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=func.jsonb_build_object())
+    cursor: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), index=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
