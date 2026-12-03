@@ -1,0 +1,220 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Search, RefreshCw, Package, Warehouse, ShoppingBag, Users } from "lucide-react";
+import { PageHeading } from "@/components/dashboard/page-heading";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/components/providers/auth-provider";
+import { useStores } from "@/hooks/use-stores";
+import { formatCurrency, formatDate } from "@/lib/utils";
+
+type ResourceKey = "products" | "inventory" | "orders" | "customers";
+type Row = Record<string, unknown>;
+type Column = { key: string; label: string };
+
+const configs: Record<ResourceKey, {
+  title: string;
+  description: string;
+  endpoint: string;
+  icon: typeof Package;
+  columns: Column[];
+  searchable: boolean;
+}> = {
+  products: {
+    title: "Products",
+    description: "Product catalog and Salla variants synchronized from the selected store.",
+    endpoint: "products",
+    icon: Package,
+    searchable: true,
+    columns: [
+      { key: "name", label: "Product" },
+      { key: "salla_product_id", label: "Salla ID" },
+      { key: "product_type", label: "Type" },
+      { key: "status", label: "Status" },
+      { key: "variants", label: "Variants" },
+    ],
+  },
+  inventory: {
+    title: "Inventory",
+    description: "Current stock, reserved quantities, and available stock for the selected store.",
+    endpoint: "inventory",
+    icon: Warehouse,
+    searchable: true,
+    columns: [
+      { key: "product_name", label: "Product" },
+      { key: "sku", label: "SKU" },
+      { key: "quantity", label: "On hand" },
+      { key: "reserved_quantity", label: "Reserved" },
+      { key: "available_quantity", label: "Available" },
+      { key: "is_unlimited", label: "Stock type" },
+    ],
+  },
+  orders: {
+    title: "Orders",
+    description: "Orders imported from Salla, including status, total, and order date.",
+    endpoint: "orders",
+    icon: ShoppingBag,
+    searchable: false,
+    columns: [
+      { key: "salla_order_id", label: "Order ID" },
+      { key: "status", label: "Status" },
+      { key: "total_amount", label: "Total" },
+      { key: "currency_code", label: "Currency" },
+      { key: "placed_at", label: "Placed at" },
+    ],
+  },
+  customers: {
+    title: "Customers",
+    description: "Customer records synchronized from the selected Salla store.",
+    endpoint: "customers",
+    icon: Users,
+    searchable: true,
+    columns: [
+      { key: "name", label: "Customer" },
+      { key: "email", label: "Email" },
+      { key: "mobile", label: "Mobile" },
+      { key: "salla_customer_id", label: "Salla ID" },
+    ],
+  },
+};
+
+function renderCell(row: Row, key: string, currency: string) {
+  const value = row[key];
+  if (key === "variants") {
+    const variants = Array.isArray(value) ? value : [];
+    const sku = variants.find((item) => item && typeof item === "object" && "sku" in item) as { sku?: string } | undefined;
+    return <span className="text-slate-600">{variants.length} <span className="text-xs text-slate-400">{sku?.sku ? "· " + sku.sku : ""}</span></span>;
+  }
+  if (key === "is_unlimited") {
+    return value ? <Badge variant="success">Unlimited</Badge> : <Badge variant="muted">Tracked</Badge>;
+  }
+  if (key === "status") {
+    return <Badge variant={String(value).toLowerCase().includes("cancel") ? "danger" : "muted"}>{String(value ?? "—")}</Badge>;
+  }
+  if (key === "total_amount") {
+    return <span className="font-semibold text-slate-800">{formatCurrency(String(value ?? ""), currency)}</span>;
+  }
+  if (key === "placed_at" || key === "updated_at") {
+    return <span className="text-slate-500">{formatDate(typeof value === "string" ? value : null)}</span>;
+  }
+  if (key === "available_quantity" && value === null && row.is_unlimited) {
+    return <Badge variant="success">Unlimited</Badge>;
+  }
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return <span className="text-slate-600">{String(value)}</span>;
+}
+
+export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
+  const config = configs[resource];
+  const { stores, isLoading: storesLoading } = useStores();
+  const { apiFetch } = useAuth();
+  const [storeId, setStoreId] = useState("");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (!storeId && stores.length) setStoreId(stores[0].id);
+  }, [stores, storeId]);
+
+  const selectedStore = useMemo(() => stores.find((store) => store.id === storeId), [stores, storeId]);
+
+  useEffect(() => {
+    if (!storeId) {
+      setRows([]);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    setError("");
+    const query = config.searchable && appliedSearch ? "?search=" + encodeURIComponent(appliedSearch) : "";
+    void apiFetch("/stores/" + storeId + "/" + config.endpoint + query, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Unable to load " + config.title.toLowerCase() + " (" + response.status + ")");
+        const payload = (await response.json()) as { items?: Row[] };
+        if (active) setRows(Array.isArray(payload.items) ? payload.items : []);
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setRows([]);
+          setError(cause instanceof Error ? cause.message : "Unable to load data");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [apiFetch, appliedSearch, config.endpoint, config.searchable, config.title, reloadKey, storeId]);
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAppliedSearch(search.trim());
+  }
+
+  const Icon = config.icon;
+
+  return (
+    <>
+      <PageHeading eyebrow="Store operations" title={config.title} description={config.description} />
+      <Card className="mb-5">
+        <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="w-full sm:max-w-sm">
+            <label htmlFor="store-select" className="mb-2 block text-xs font-semibold text-slate-600">Selected store</label>
+            <Select id="store-select" className="w-full" value={storeId} onChange={(event) => setStoreId(event.target.value)} disabled={storesLoading || stores.length === 0}>
+              {stores.length === 0 ? <option value="">No stores available</option> : null}
+              {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
+            </Select>
+          </div>
+          {config.searchable ? (
+            <form onSubmit={submitSearch} className="flex w-full gap-2 sm:max-w-md sm:pt-6">
+              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={"Search " + config.title.toLowerCase() + "…"} />
+              <Button type="submit" variant="secondary"><Search className="size-4" /> Search</Button>
+            </form>
+          ) : (
+            <Button variant="secondary" className="sm:mt-6" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>
+              <RefreshCw className="size-4" /> Refresh
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
+      <Card>
+        <CardContent className="pt-5">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-slate-800">{selectedStore?.name || "Store records"}</p>
+              <p className="mt-1 text-xs text-slate-400">{loading ? "Loading records…" : rows.length + " records on this page"}</p>
+            </div>
+            <Badge variant="muted">{selectedStore?.currency_code || "—"}</Badge>
+          </div>
+          {storesLoading || loading ? <div className="py-14 text-center text-sm text-slate-400">Loading {config.title.toLowerCase()}…</div> :
+            !storeId ? <EmptyState icon={Icon} title="No store selected" description="Assign a Salla store to your account to view its records." /> :
+            rows.length === 0 ? <EmptyState icon={Icon} title={appliedSearch ? "No matching records" : "No synchronized records yet"} description={appliedSearch ? "Try a different search term." : "Run a store synchronization after connecting Salla. Only records returned by Salla will be displayed."} /> :
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead><tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                  {config.columns.map((column) => <th key={column.key} className="pb-3 pr-5">{column.label}</th>)}
+                </tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map((row, index) => <tr key={String(row.id || row.variant_id || index)} className="hover:bg-slate-50/70">
+                    {config.columns.map((column) => <td key={column.key} className="py-3.5 pr-5">{renderCell(row, column.key, selectedStore?.currency_code || "SAR")}</td>)}
+                  </tr>)}
+                </tbody>
+              </table>
+            </div>
+          }
+        </CardContent>
+      </Card>
+    </>
+  );
+}
