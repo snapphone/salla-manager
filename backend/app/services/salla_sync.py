@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     Customer, Inventory, InventoryMovement, Order, OrderItem, Product, ProductVariant,
-    Store, SyncJob, SyncLog,
+    Store, StoreConnection, SyncJob, SyncLog,
 )
 from app.services.salla_client import salla_api_request
 
@@ -60,7 +60,6 @@ def _pages(db: Session, job: SyncJob, path: str):
 
 
 def _connection_id(db: Session, store_id):
-    from app.models import StoreConnection
     connection = db.scalar(
         select(StoreConnection).where(
             StoreConnection.store_id == store_id,
@@ -338,6 +337,21 @@ def _upsert_customer(db: Session, store_id, raw: dict) -> Customer | None:
 
 
 def _sync_customers(db: Session, job: SyncJob) -> int:
+    connection = db.scalar(select(StoreConnection).where(
+        StoreConnection.store_id == job.store_id,
+        StoreConnection.provider == "salla",
+    ))
+    if connection is None or "customers.read" not in (connection.granted_scopes or []):
+        job.cursor = {"resource": "customers", "skipped": "customers.read scope not granted"}
+        db.add(SyncLog(
+            store_id=job.store_id,
+            job_id=job.id,
+            level="warning",
+            message="Customer synchronization skipped because customers.read was not granted",
+            details={"missing_scope": "customers.read"},
+        ))
+        db.commit()
+        return 0
     processed = 0
     for page, rows in _pages(db, job, "/customers"):
         for raw in rows:
