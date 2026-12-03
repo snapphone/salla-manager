@@ -42,7 +42,7 @@ def create_super_admin(email: str, full_name: str) -> int:
         if db.scalar(select(User.id).where(User.email == normalized_email)):
             print("A user with this email already exists.", file=sys.stderr)
             return 1
-        seed_default_rbac(db)
+        seed_default_rbac(db, commit=False)
         user = User(
             email=normalized_email,
             full_name=normalized_name,
