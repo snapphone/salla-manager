@@ -48,6 +48,20 @@ services:
         aliases:
           - salla-api
 
+  worker:
+    build:
+      context: ./backend
+    container_name: salla-sync-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: ["python", "-m", "app.sync_worker", "--poll-seconds", "5"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - salla_private
+
 volumes:
   salla_postgres_data:
 
