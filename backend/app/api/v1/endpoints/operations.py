@@ -83,7 +83,8 @@ def list_inventory(
             "product_name": product.name, "sku": variant.sku,
             "quantity": inventory.quantity,
             "reserved_quantity": inventory.reserved_quantity,
-            "available_quantity": inventory.quantity - inventory.reserved_quantity,
+            "is_unlimited": inventory.is_unlimited,
+            "available_quantity": None if inventory.is_unlimited else inventory.quantity - inventory.reserved_quantity,
             "updated_at": inventory.updated_at.isoformat(),
         } for inventory, variant, product in rows],
         "limit": limit, "offset": offset,
@@ -160,6 +161,7 @@ def get_order(
         "status": order.status, "currency_code": order.currency_code,
         "total_amount": str(order.total_amount),
         "placed_at": order.placed_at.isoformat() if order.placed_at else None,
+        "items_preview": order.metadata_json.get("items_preview", []),
         "items": [{
             "id": str(item.id), "product_variant_id": str(item.product_variant_id) if item.product_variant_id else None,
             "salla_item_id": item.salla_item_id, "product_name": item.product_name,
