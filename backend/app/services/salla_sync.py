@@ -278,7 +278,7 @@ def _sync_inventory(db: Session, job: SyncJob) -> int:
                 db.add(inventory)
                 delta = quantity
             else:
-                delta = quantity - inventory.quantity
+                delta = quantity if inventory.is_unlimited else quantity - inventory.quantity
                 inventory.quantity = quantity
                 inventory.is_unlimited = False
             if delta:
@@ -507,7 +507,7 @@ def _sync_orders(db: Session, job: SyncJob) -> int:
                 if updated_at is not None:
                     order.source_updated_at = updated_at
                 order.metadata_json = safe_metadata
-            _sync_order_items(db, job, order)
+            job.records_processed += _sync_order_items(db, job, order)
         processed += len(rows)
         job.records_processed += len(rows)
         job.cursor = {"resource": "orders", "page": page}
