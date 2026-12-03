@@ -11,6 +11,13 @@ from app.models.oauth_credential import OAuthCredential
 from app.models.audit_log import AuditLog
 from app.models.system_setting import SystemSetting
 from app.models.refresh_session import RefreshSession
+from app.models.product import Product
+from app.models.product_variant import ProductVariant
+from app.models.inventory import Inventory
+from app.models.inventory_movement import InventoryMovement
+from app.models.customer import Customer
+from app.models.order import Order
+from app.models.order_item import OrderItem
 
 __all__ = [
     "Base",
@@ -27,4 +34,11 @@ __all__ = [
     "AuditLog",
     "SystemSetting",
     "RefreshSession",
+    "Product",
+    "ProductVariant",
+    "Inventory",
+    "InventoryMovement",
+    "Customer",
+    "Order",
+    "OrderItem",
 ]
