@@ -10,6 +10,7 @@ from app.api.v1.endpoints.stores import router as stores_router
 from app.api.v1.endpoints.audit_logs import router as audit_logs_router
 from app.api.v1.endpoints.operations import router as operations_router
 from app.api.v1.endpoints.webhooks import router as webhooks_router
+from app.api.v1.endpoints.sync import router as sync_router
 from app.core.config import settings
 from app.core.database import engine
 
@@ -26,6 +27,7 @@ app.include_router(stores_router, prefix="/api/v1")
 app.include_router(audit_logs_router, prefix="/api/v1")
 app.include_router(operations_router, prefix="/api/v1")
 app.include_router(webhooks_router, prefix="/api/v1")
+app.include_router(sync_router, prefix="/api/v1")
 
 
 def verify_api_key(x_api_key: str = Header(...)) -> bool:
