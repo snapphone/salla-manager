@@ -2,11 +2,16 @@
 from pwdlib import PasswordHash
 
 _password_hash = PasswordHash.recommended()
+# Perform an Argon2 verification for unknown email addresses too, reducing
+# account-enumeration timing differences.
+DUMMY_PASSWORD_HASH = _password_hash.hash("not-a-real-account-password")
 
 
 def hash_password(password: str) -> str:
     if len(password) < 12:
         raise ValueError("Password must contain at least 12 characters")
+    if len(password) > 1024:
+        raise ValueError("Password must not exceed 1024 characters")
     return _password_hash.hash(password)
 
 
