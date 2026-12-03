@@ -167,7 +167,14 @@ docker compose ps api postgres
 docker compose logs --tail=100 api
 ~~~
 
-Run code and schema checks inside the API container:
+Build and run the isolated test image (it includes pytest; the production API image intentionally does not):
+
+~~~bash
+docker build -f backend/Dockerfile.test -t salla-manager-api-test backend
+docker run --rm salla-manager-api-test
+~~~
+
+Run compile and Alembic checks inside the API container:
 
 ~~~bash
 docker compose exec -T api python -m compileall -q app
