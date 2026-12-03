@@ -413,7 +413,6 @@ def run_sync_job(db: Session, job: SyncJob) -> None:
     elif job.job_type == "customers":
         _sync_customers(db, job)
     elif job.job_type == "orders":
-        _sync_customers(db, job)
         _sync_orders(db, job)
     elif job.job_type == "all":
         _sync_products(db, job)
