@@ -9,6 +9,7 @@ class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "customers"
     __table_args__ = (
         UniqueConstraint("store_id", "salla_customer_id", name="uq_customers_store_salla_id"),
+        UniqueConstraint("store_id", "id", name="uq_customers_store_id_id"),
     )
     store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), nullable=False, index=True)
     salla_customer_id: Mapped[str] = mapped_column(String(100), nullable=False)
