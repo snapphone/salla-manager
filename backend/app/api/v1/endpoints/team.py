@@ -1,4 +1,4 @@
-"""Platform-admin staff and access management endpoints.
+"""Staff and access management endpoints protected by team RBAC permissions.
 
 No staff deletion endpoint is provided: deactivation preserves historical
 references and audit records. Store access is always explicitly assigned.
