@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     api_key: SecretStr = Field(repr=False)
     database_url: str = Field(repr=False)
+    oauth_encryption_key: SecretStr | None = Field(default=None, repr=False)
 
 
 @lru_cache
