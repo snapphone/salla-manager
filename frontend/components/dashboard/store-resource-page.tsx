@@ -121,6 +121,8 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState("");
 
   useEffect(() => {
     if (!storeId && stores.length) setStoreId(stores[0].id);
@@ -160,6 +162,26 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
     setAppliedSearch(search.trim());
   }
 
+  async function queueSync() {
+    if (!storeId) return;
+    setSyncing(true);
+    setSyncMessage("");
+    try {
+      const response = await apiFetch("/stores/" + storeId + "/sync-jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ job_type: resource }),
+      });
+      const payload = (await response.json()) as { job?: { id?: string }; duplicate?: boolean; detail?: string };
+      if (!response.ok) throw new Error(payload.detail || "Unable to queue synchronization (" + response.status + ")");
+      setSyncMessage(payload.duplicate ? "A matching sync job is already queued or running." : "Sync job queued. The background worker will process it.");
+    } catch (cause) {
+      setSyncMessage(cause instanceof Error ? cause.message : "Unable to queue synchronization");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   const Icon = config.icon;
 
   return (
@@ -174,20 +196,27 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
               {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
             </Select>
           </div>
-          {config.searchable ? (
-            <form onSubmit={submitSearch} className="flex w-full gap-2 sm:max-w-md sm:pt-6">
-              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={"Search " + config.title.toLowerCase() + "…"} />
-              <Button type="submit" variant="secondary"><Search className="size-4" /> Search</Button>
-            </form>
-          ) : (
-            <Button variant="secondary" className="sm:mt-6" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>
-              <RefreshCw className="size-4" /> Refresh
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
+            {config.searchable ? (
+              <form onSubmit={submitSearch} className="flex w-full gap-2 sm:w-[320px]">
+                <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={"Search " + config.title.toLowerCase() + "…"} />
+                <Button type="submit" variant="secondary"><Search className="size-4" /> Search</Button>
+              </form>
+            ) : (
+              <Button variant="secondary" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>
+                <RefreshCw className="size-4" /> Refresh
+              </Button>
+            )}
+            <Button onClick={() => void queueSync()} disabled={!storeId || syncing}>
+              <RefreshCw className={"size-4 " + (syncing ? "animate-spin" : "")} />
+              {syncing ? "Queueing…" : "Sync now"}
             </Button>
-          )}
+          </div>
         </CardContent>
       </Card>
 
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
+      {syncMessage ? <div role="status" className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{syncMessage}</div> : null}
       <Card>
         <CardContent className="pt-5">
           <div className="mb-4 flex items-center justify-between">
