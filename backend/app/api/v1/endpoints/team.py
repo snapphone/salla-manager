@@ -12,10 +12,11 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.auth import get_current_user
 from app.core.database import get_db
-from app.models import AuditLog, RefreshSession, Role, Store, User, UserRole, UserStoreAccess
+from app.models import AuditLog, Permission, RefreshSession, Role, RolePermission, Store, User, UserRole, UserStoreAccess
 from app.schemas.staff import (
     RoleAssignment,
     RoleOut,
+    RolePermissionsUpdate,
     StaffCreate,
     StaffOut,
     StaffPasswordReset,
@@ -260,3 +261,56 @@ def get_staff_access(
         "roles": [{"id": str(role.id), "name": role.name} for role in roles],
         "stores": [{"id": str(store.id), "name": store.name} for store in stores],
     }
+
+
+
+@router.get("/roles/{role_id}/permissions")
+def get_role_permissions(
+    role_id: UUID,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    _require_platform_admin(actor)
+    role = db.get(Role, role_id)
+    if role is None:
+        raise HTTPException(status_code=404, detail="Role not found")
+    permissions = db.scalars(
+        select(Permission).join(RolePermission, RolePermission.permission_id == Permission.id)
+        .where(RolePermission.role_id == role_id).order_by(Permission.key)
+    ).all()
+    return {
+        "role_id": str(role.id),
+        "role_name": role.name,
+        "permissions": [{"id": str(item.id), "key": item.key, "description": item.description}
+                        for item in permissions],
+    }
+
+
+@router.put("/roles/{role_id}/permissions")
+def replace_role_permissions(
+    role_id: UUID,
+    payload: RolePermissionsUpdate,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    _require_platform_admin(actor)
+    role = db.get(Role, role_id)
+    if role is None:
+        raise HTTPException(status_code=404, detail="Role not found")
+    permission_ids = set(payload.permission_ids)
+    permissions = list(db.scalars(
+        select(Permission).where(Permission.id.in_(permission_ids))
+    ).all()) if permission_ids else []
+    if len(permissions) != len(permission_ids):
+        raise HTTPException(status_code=422, detail="One or more permissions do not exist")
+    db.query(RolePermission).filter(RolePermission.role_id == role_id).delete(
+        synchronize_session=False
+    )
+    for permission in permissions:
+        db.add(RolePermission(role_id=role_id, permission_id=permission.id))
+    _audit(db, actor=actor, request=request, action="team.role_permissions_replaced",
+           resource_type="role", resource_id=role_id,
+           details={"permission_ids": sorted(str(item) for item in permission_ids)})
+    db.commit()
+    return {"role_id": str(role_id), "permission_count": len(permissions)}
