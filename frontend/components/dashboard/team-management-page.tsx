@@ -57,14 +57,14 @@ export function TeamManagementPage() {
       setStaff((await staffResponse.json()) as StaffRecord[]);
       const roleList = (await rolesResponse.json()) as RoleRecord[];
       setRoles(roleList);
-      if (!roleId && roleList.length) setRoleId(roleList[0].id);
+      setRoleId((current) => current || roleList[0]?.id || "");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load team");
       setStaff([]);
     } finally {
       setLoading(false);
     }
-  }, [apiFetch, roleId, storeId]);
+  }, [apiFetch, storeId]);
 
   useEffect(() => { void load(); }, [load]);
 
