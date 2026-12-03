@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.auth import get_current_user
 from app.core.database import get_db
-from app.models import Store, SyncJob, SyncLog, User
+from app.models import Store, StoreConnection, SyncJob, SyncLog, User
 from app.services.authorization import require_store_permission
 
 router = APIRouter(prefix="/stores/{store_id}/sync-jobs", tags=["synchronization"])
@@ -69,6 +69,12 @@ def create_sync_job(
     store = db.scalar(select(Store).where(Store.id == store_id).with_for_update())
     if store is None:
         raise HTTPException(status_code=404, detail="Store not found")
+    connection = db.scalar(select(StoreConnection).where(
+        StoreConnection.store_id == store_id,
+        StoreConnection.provider == "salla",
+    ))
+    if connection is None or connection.status != "connected":
+        raise HTTPException(status_code=409, detail="Store has no active Salla connection")
     active = db.scalar(select(SyncJob).where(
         SyncJob.store_id == store_id,
         SyncJob.job_type == body.job_type,
