@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, Boxes, Package, ShoppingBag, Users, Warehouse, RefreshCw } from "lucide-react";
+import { BarChart3, Package, ShoppingBag, Users, Warehouse, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -86,7 +86,7 @@ export default function AnalyticsPage() {
         !data || data.store_count === 0 ? <EmptyState icon={BarChart3} title="No accessible store data" description="Connect or assign a store and synchronize its Salla records to populate analytics." /> :
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <Badge variant="muted">{data.scope === "store" ? "Single store" : "All assigned stores"}</Badge>
+            <Badge variant="muted">{data.scope === "store" ? "Single store" : data.scope === "all_stores" ? "All stores" : "All assigned stores"}</Badge>
             <span>{data.store_count} stores</span>
             <span>·</span>
             <span>{data.period.from} to {data.period.to}</span>
