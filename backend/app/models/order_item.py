@@ -10,7 +10,7 @@ class OrderItem(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "order_items"
     __table_args__ = (
         ForeignKeyConstraint(["store_id", "order_id"], ["orders.store_id", "orders.id"], ondelete="CASCADE", name="fk_order_items_store_order"),
-        ForeignKeyConstraint(["store_id", "product_variant_id"], ["product_variants.store_id", "product_variants.id"], ondelete="SET NULL", name="fk_order_items_store_variant"),
+        ForeignKeyConstraint(["store_id", "product_variant_id"], ["product_variants.store_id", "product_variants.id"], ondelete="RESTRICT", name="fk_order_items_store_variant"),
     )
     order_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), nullable=False, index=True)
