@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, ForeignKeyConstraint, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base
 from app.models.mixins import UUIDPrimaryKeyMixin
@@ -8,8 +8,11 @@ from app.models.mixins import UUIDPrimaryKeyMixin
 
 class InventoryMovement(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "inventory_movements"
+    __table_args__ = (
+        ForeignKeyConstraint(["store_id", "variant_id"], ["product_variants.store_id", "product_variants.id"], ondelete="RESTRICT", name="fk_inventory_movements_store_variant"),
+    )
     store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), nullable=False, index=True)
-    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("product_variants.id", ondelete="RESTRICT"), nullable=False, index=True)
+    variant_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     quantity_delta: Mapped[int] = mapped_column(Integer, nullable=False)
     reason: Mapped[str] = mapped_column(String(100), nullable=False)
     reference_type: Mapped[str | None] = mapped_column(String(80), nullable=True)
