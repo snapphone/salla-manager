@@ -234,7 +234,7 @@ Configure the Salla Partner App:
 
 The receiver requires X-Salla-Security-Strategy: Signature and validates X-Salla-Signature as HMAC-SHA256 over the exact raw request body using a timing-safe comparison. It rejects missing/invalid signatures, caps request bodies at 1 MiB, deduplicates by SHA-256 of the raw body, and never stores plaintext access/refresh tokens in the webhook event payload. The authorization event creates or updates the store and Salla connection, encrypts both tokens, and then fetches merchant profile details in a background task. app.uninstalled marks the connection disconnected and deletes stored credentials while preserving store and sales history.
 
-Other app/store events are recorded in webhook_events for subsequent processing. Store synchronization is initiated explicitly through the store-scoped sync-job API and executed by the durable worker. The worker uses sequential pagination, commits page-by-page, retries transient failures, and stores only sanitized progress metadata in sync_logs. Order list responses currently provide only item names and quantities; item price snapshots are not fabricated and will be populated when the order-details/items API processor is added. The Salla Merchant API client uses the encrypted, serialized token refresh service.
+Other app/store events are recorded in webhook_events for subsequent processing. Store synchronization is initiated explicitly through the store-scoped sync-job API and executed by the durable worker. The worker uses sequential pagination, commits page-by-page, retries transient failures, and stores only sanitized progress metadata in sync_logs. Order summaries are enriched through the dedicated `GET /orders/items?order_id=...` endpoint; item totals are stored only when Salla supplies an amount, and unit values are derived from that line total and its quantity. The Salla Merchant API client uses the encrypted, serialized token refresh service.
 
 
 
@@ -272,5 +272,5 @@ Current synchronization behavior:
 - Inventory is reconciled from `GET /products/quantities`; non-numeric and unlimited quantities are not converted into fake stock values. Changes create inventory movement records.
 - Customers are upserted by store + Salla customer ID.
 - Orders are upserted from `GET /orders`; customer links, status, currency, totals, dates, and safe item name/quantity previews are stored.
-- Order item prices are intentionally not inferred from the order-list preview. Detailed item snapshots require the dedicated order details/items endpoint.
+- Order line snapshots are fetched from the dedicated `GET /orders/items?order_id=...` endpoint; unit price is derived from the returned line total divided by quantity, and no missing monetary values are fabricated.
 - Synchronization is one-way from Salla to the dashboard. No write operation to Salla is exposed.
