@@ -1,5 +1,6 @@
 import uuid
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import ForeignKey, String, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -38,6 +39,13 @@ class StoreConnection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(30),
         nullable=False,
         default="pending",
+    )
+
+    granted_scopes: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
     )
 
     credentials = relationship(
