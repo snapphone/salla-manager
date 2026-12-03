@@ -302,9 +302,9 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
               </table>
             </div>
           }
-          {!storesLoading && storeId && rows.length ? (
+          {!storesLoading && storeId && (rows.length > 0 || offset > 0) ? (
             <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-slate-400">Showing {offset + 1}–{offset + rows.length} records</p>
+              <p className="text-xs text-slate-400">{rows.length ? "Showing " + (offset + 1) + "–" + (offset + rows.length) + " records" : "No more records on this page"}</p>
               <div className="flex gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setOffset((value) => Math.max(0, value - 50))} disabled={offset === 0 || loading}>Previous</Button>
                 <Button variant="secondary" size="sm" onClick={() => setOffset((value) => value + 50)} disabled={rows.length < 50 || loading}>Next</Button>
