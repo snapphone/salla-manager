@@ -1,12 +1,12 @@
 FROM python:3.12-slim
 
 WORKDIR /app
+
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV API_KEY=test-service-api-key
-ENV DATABASE_URL=postgresql+psycopg://test:test@localhost/test
 
-COPY requirements-dev.txt .
+# requirements-dev.txt includes the production dependency file with -r.
+COPY requirements.txt requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements-dev.txt
 
 COPY app ./app
@@ -14,4 +14,5 @@ COPY alembic ./alembic
 COPY alembic.ini ./alembic.ini
 COPY tests ./tests
 
-CMD ["python", "-m", "pytest", "-q"]
+# These are disposable test-only values, not deployment credentials.
+CMD ["sh", "-c", "API_KEY=test-only-not-a-real-secret DATABASE_URL=postgresql+psycopg://test:test@localhost/test python -m pytest -q"]
