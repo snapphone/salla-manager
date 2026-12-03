@@ -106,7 +106,7 @@ Do not deploy this branch until these checks pass. Rate limiting, password reset
 
 ## Store, team, and audit APIs
 
-All routes below require a staff Bearer access token except the existing service API-key routes. Team administration uses team.read and team.manage permissions; Super Admin bypasses these checks.
+All routes below require a staff Bearer access token except the existing service API-key routes. Team administration uses team.read and team.manage permissions; Super Admin bypasses these checks. Store Managers must provide a store_id when listing staff, and the results are restricted to staff assigned to that store.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -140,6 +140,7 @@ All routes below require a staff Bearer access token except the existing service
 | GET | `/api/v1/stores/{store_id}/orders/{order_id}` | Read order and item snapshots |
 | GET | `/api/v1/stores/{store_id}/customers` | Search customers |
 | POST | `/api/v1/webhooks/salla` | Verify Salla signature and process app authorization/uninstallation events |
+| GET | `/api/v1/webhooks/events` | Inspect sanitized webhook event statuses (team.manage) |
 
 Store-specific endpoints enforce both permission and store assignment in the backend. Unauthorized store IDs return 404 to avoid disclosing other stores. Store records are deactivated rather than hard-deleted so historical references remain intact.
 
