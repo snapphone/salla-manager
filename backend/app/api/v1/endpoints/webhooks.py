@@ -38,11 +38,14 @@ def _merchant_id(payload: dict) -> str:
     return value
 
 
-def _store_and_connection(db: Session, merchant_id: str) -> tuple[Store, StoreConnection]:
+def _lock_merchant(db: Session, merchant_id: str) -> None:
     db.execute(
         text("SELECT pg_advisory_xact_lock(hashtext(:merchant_id))"),
         {"merchant_id": merchant_id},
     )
+
+
+def _store_and_connection(db: Session, merchant_id: str) -> tuple[Store, StoreConnection]:
     store = db.scalar(select(Store).where(Store.salla_store_id == merchant_id).with_for_update())
     if store is None:
         store = Store(
@@ -190,9 +193,24 @@ async def receive_salla_webhook(
         return {"received": True, "duplicate": True}
 
     store = None
+    connection = None
     if event_name.startswith("app."):
-        store, connection = _store_and_connection(db, merchant_id)
-        event.store_id = store.id
+        _lock_merchant(db, merchant_id)
+        if event_name in {"app.store.authorize", "app.installed"}:
+            store, connection = _store_and_connection(db, merchant_id)
+        else:
+            store = db.scalar(
+                select(Store).where(Store.salla_store_id == merchant_id).with_for_update()
+            )
+            if store is not None:
+                connection = db.scalar(
+                    select(StoreConnection).where(
+                        StoreConnection.store_id == store.id,
+                        StoreConnection.provider == "salla",
+                    ).with_for_update()
+                )
+        if store is not None:
+            event.store_id = store.id
 
     if event_name == "app.store.authorize":
         if not isinstance(event_data, dict):
@@ -231,12 +249,6 @@ async def receive_salla_webhook(
 
     elif event_name == "app.uninstalled":
         if store is not None:
-            connection = db.scalar(
-                select(StoreConnection).where(
-                    StoreConnection.store_id == store.id,
-                    StoreConnection.provider == "salla",
-                ).with_for_update()
-            )
             if connection is not None:
                 credential = db.scalar(
                     select(OAuthCredential).where(
