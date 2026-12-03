@@ -33,7 +33,7 @@ if any(line.partition("=")[0].strip() == "JWT_SECRET_KEY" for line in lines):
     print("JWT_SECRET_KEY already exists; leaving it unchanged.")
 else:
     with env_file.open("a") as handle:
-        handle.write("\\nJWT_SECRET_KEY=" + secrets.token_urlsafe(48) + "\\n")
+        handle.write("\nJWT_SECRET_KEY=" + secrets.token_urlsafe(48) + "\n")
     print("JWT_SECRET_KEY added; value was not displayed.")
 env_file.chmod(0o600)
 PY
