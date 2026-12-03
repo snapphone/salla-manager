@@ -52,7 +52,7 @@ Optional settings and defaults:
 
 ## One-time database migration
 
-The migration chain creates `refresh_sessions`, adds `created_at` to `audit_logs`, creates store-scoped products, variants, inventory, inventory movements, customers, orders, and order items, and adds the idempotent `webhook_events` inbox. It does not delete or reset existing user, store, currency, OAuth, or audit data.
+The migration chain creates `refresh_sessions`, adds `created_at` to `audit_logs`, creates store-scoped products, variants, inventory, inventory movements, customers, orders, and order items, adds the idempotent `webhook_events` inbox, and creates store-scoped `sync_jobs` and `sync_logs` tables. It does not delete or reset existing user, store, currency, OAuth, or audit data.
 
 Before applying it, create and verify a fresh PostgreSQL backup using the established backup procedure. Then, after the new image is built and the API container is running the new code:
 
@@ -64,7 +64,7 @@ docker compose exec -T api python -m alembic current
 docker compose exec -T api python -m alembic check
 ```
 
-Expected starting revision: `f6367e9b5608`. Expected final revision after upgrade: `3e9a7c1d5b82`. If the starting revision differs, stop and inspect the migration history before applying anything. The upgrade is additive.
+Expected starting revision: `f6367e9b5608`. Expected final revision after upgrade: `5d8c2a91f6b4`. If the starting revision differs, stop and inspect the migration history before applying anything. The upgrade is additive.
 
 ## Create the first Super Admin
 
@@ -181,12 +181,12 @@ docker compose exec -T api python -m alembic current
 docker compose exec -T api python -m alembic check
 ~~~
 
-Expected final revision: 3e9a7c1d5b82. Stop if any command fails; do not reset the database or remove Docker volumes.
+Expected final revision: 5d8c2a91f6b4. Stop if any command fails; do not reset the database or remove Docker volumes.
 
 ## Current implementation boundaries
 
 - Production Salla Easy Mode authorization webhook, encrypted token persistence, and serialized refresh-token rotation are implemented. Custom Mode callbacks are intentionally not used.
-- Product, inventory, order, and customer synchronization with Salla is not yet implemented; the local read APIs and data schema are in place.
+- Durable sync jobs, retries, sync logs, and paginated Salla-to-local synchronization for products, inventory quantities, customers, and order summaries are implemented. The worker is run separately with `python -m app.sync_worker`; it is not automatically started by the API container.
 - Rate limiting, password recovery/change, and session/device management remain follow-up security work.
 - Do not expose encrypted OAuth credentials or raw access/refresh tokens through API response schemas or logs.
 - Do not run GitHub Actions/CI; VPS pull-and-test is the agreed validation workflow.
@@ -231,5 +231,43 @@ Configure the Salla Partner App:
 
 The receiver requires X-Salla-Security-Strategy: Signature and validates X-Salla-Signature as HMAC-SHA256 over the exact raw request body using a timing-safe comparison. It rejects missing/invalid signatures, caps request bodies at 1 MiB, deduplicates by SHA-256 of the raw body, and never stores plaintext access/refresh tokens in the webhook event payload. The authorization event creates or updates the store and Salla connection, encrypts both tokens, and then fetches merchant profile details in a background task. app.uninstalled marks the connection disconnected and deletes stored credentials while preserving store and sales history.
 
-Other app/store events are recorded in webhook_events for subsequent processing; catalog/order/customer synchronization is not yet implemented. The Salla Merchant API client uses the encrypted, serialized token refresh service. Do not subscribe to store events until their event processors are implemented.
+Other app/store events are recorded in webhook_events for subsequent processing. Store synchronization is initiated explicitly through the store-scoped sync-job API and executed by the durable worker. The worker uses sequential pagination, commits page-by-page, retries transient failures, and stores only sanitized progress metadata in sync_logs. Order list responses currently provide only item names and quantities; item price snapshots are not fabricated and will be populated when the order-details/items API processor is added. The Salla Merchant API client uses the encrypted, serialized token refresh service.
 
+
+
+## Durable synchronization jobs
+
+The latest migration adds `sync_jobs` and `sync_logs`. Jobs are store-scoped, deduplicated while queued/running, claimed with PostgreSQL row locks, and retried with bounded exponential backoff. Page progress is committed independently. Logs contain counts and safe error summaries only; OAuth tokens and raw Salla responses are never written to sync logs.
+
+Queue a job with a staff Bearer token:
+
+```http
+POST /api/v1/stores/{store_id}/sync-jobs
+Content-Type: application/json
+
+{"job_type":"all"}
+```
+
+Supported job types: `products`, `inventory`, `customers`, `orders`, and `all`. The API checks the caller's store assignment and the relevant store-scoped read permissions. Read queue status and execution logs using GET on the same path or `/{job_id}`.
+
+Run the worker manually inside the API container:
+
+```bash
+docker compose exec -T api python -m app.sync_worker --once
+```
+
+To run a continuous worker in a dedicated terminal:
+
+```bash
+docker compose exec api python -m app.sync_worker --poll-seconds 5
+```
+
+Do not start multiple ad-hoc workers until concurrency and operational monitoring have been validated. The worker can be moved to a dedicated Compose service in a later infrastructure change. The API service itself does not run background sync jobs.
+
+Current synchronization behavior:
+- Products and Salla SKU variants are upserted by store + Salla ID.
+- Inventory is reconciled from `GET /products/quantities`; non-numeric and unlimited quantities are not converted into fake stock values. Changes create inventory movement records.
+- Customers are upserted by store + Salla customer ID.
+- Orders are upserted from `GET /orders`; customer links, status, currency, totals, dates, and safe item name/quantity previews are stored.
+- Order item prices are intentionally not inferred from the order-list preview. Detailed item snapshots require the dedicated order details/items endpoint.
+- Synchronization is one-way from Salla to the dashboard. No write operation to Salla is exposed.
