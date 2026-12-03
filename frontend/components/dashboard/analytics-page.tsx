@@ -100,7 +100,7 @@ export default function AnalyticsPage() {
           <div className="mt-6 grid gap-5 xl:grid-cols-2">
             <Card><CardHeader><CardTitle>Order totals by currency</CardTitle><p className="text-xs text-slate-500">Gross totals across all order statuses in the selected period</p></CardHeader><CardContent>
               {data.order_totals_by_currency.length === 0 ? <p className="py-8 text-center text-sm text-slate-400">No dated orders in this period.</p> :
-                <div className="space-y-3">{data.revenue_by_currency.map((item) => <div key={item.currency_code} className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+                <div className="space-y-3">{data.order_totals_by_currency.map((item) => <div key={item.currency_code} className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
                   <div><p className="text-sm font-semibold text-slate-800">{item.currency_code}</p><p className="mt-1 text-xs text-slate-500">{item.orders_count} orders</p></div>
                   <p className="text-lg font-semibold text-slate-900">{formatCurrency(item.total_amount, item.currency_code)}</p>
                 </div>)}</div>
