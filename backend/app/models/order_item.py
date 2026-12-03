@@ -1,6 +1,6 @@
 import uuid
 from decimal import Decimal
-from sqlalchemy import ForeignKey, Integer, Numeric, String
+from sqlalchemy import ForeignKey, ForeignKeyConstraint, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 from app.models.mixins import UUIDPrimaryKeyMixin
@@ -8,9 +8,13 @@ from app.models.mixins import UUIDPrimaryKeyMixin
 
 class OrderItem(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "order_items"
-    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True)
+    __table_args__ = (
+        ForeignKeyConstraint(["store_id", "order_id"], ["orders.store_id", "orders.id"], ondelete="CASCADE", name="fk_order_items_store_order"),
+        ForeignKeyConstraint(["store_id", "product_variant_id"], ["product_variants.store_id", "product_variants.id"], ondelete="SET NULL", name="fk_order_items_store_variant"),
+    )
+    order_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), nullable=False, index=True)
-    product_variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("product_variants.id", ondelete="SET NULL"), nullable=True)
+    product_variant_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     salla_item_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     product_name: Mapped[str] = mapped_column(String(500), nullable=False)
     sku: Mapped[str | None] = mapped_column(String(150), nullable=True)
