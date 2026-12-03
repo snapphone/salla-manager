@@ -249,7 +249,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
             <Button variant="ghost" onClick={() => void loadSyncJobs()} disabled={jobsLoading}>
               Jobs
             </Button>
-            <Button onClick={() => void queueSync()} disabled={!storeId || syncing}>
+            <Button onClick={() => void queueSync()} disabled={!storeId || syncing || selectedStore?.connected === false}>
               <RefreshCw className={"size-4 " + (syncing ? "animate-spin" : "")} />
               {syncing ? "Queueing…" : "Sync now"}
             </Button>
