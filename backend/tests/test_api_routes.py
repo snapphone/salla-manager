@@ -1,0 +1,17 @@
+"""API registration smoke tests; these do not connect to PostgreSQL."""
+from app.main import app
+
+
+def test_expected_phase_two_routes_are_registered() -> None:
+    paths = app.openapi()["paths"]
+    expected = {
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/me",
+        "/api/v1/team",
+        "/api/v1/team/roles",
+        "/api/v1/stores",
+        "/api/v1/audit-logs",
+    }
+    assert expected.issubset(paths.keys())
