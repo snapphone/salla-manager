@@ -53,7 +53,7 @@ export default function DashboardPage() {
                         <td className="py-3 pr-4"><p className="font-medium text-slate-800">{store.name}</p><p className="mt-0.5 text-xs text-slate-400">{store.domain || "No domain recorded"}</p></td>
                         <td className="py-3 pr-4 font-mono text-xs text-slate-500">{store.salla_store_id || "—"}</td>
                         <td className="py-3 pr-4 text-xs text-slate-600">{store.currency_code}</td>
-                        <td className="py-3"><Badge variant={store.connected ? "success" : "warning"}>{store.connected ? "Connected" : store.connection_status || "Not connected"}</Badge></td>
+                        <td className="py-3"><Badge variant={store.connected ? "success" : "warning"}>{store.connected === true ? "Connected" : store.connected === false ? store.connection_status || "Not connected" : "Unknown"}</Badge></td>
                       </tr>
                     ))}
                   </tbody>
