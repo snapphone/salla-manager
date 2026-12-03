@@ -251,22 +251,37 @@ def _sync_inventory(db: Session, job: SyncJob) -> int:
             ))
             if variant is None:
                 continue
-            if raw.get("unlimited_quantity") is True:
-                continue
-            quantity = _integer(raw.get("quantity"))
-            if quantity is None:
-                continue
             inventory = db.scalar(select(Inventory).where(
                 Inventory.store_id == job.store_id,
                 Inventory.variant_id == variant.id,
             ).with_for_update())
+            if raw.get("unlimited_quantity") is True:
+                if inventory is None:
+                    db.add(Inventory(
+                        store_id=job.store_id,
+                        variant_id=variant.id,
+                        quantity=0,
+                        is_unlimited=True,
+                    ))
+                else:
+                    inventory.is_unlimited = True
+                continue
+            quantity = _integer(raw.get("quantity"))
+            if quantity is None:
+                continue
             if inventory is None:
-                inventory = Inventory(store_id=job.store_id, variant_id=variant.id, quantity=quantity)
+                inventory = Inventory(
+                    store_id=job.store_id,
+                    variant_id=variant.id,
+                    quantity=quantity,
+                    is_unlimited=False,
+                )
                 db.add(inventory)
                 delta = quantity
             else:
                 delta = quantity - inventory.quantity
                 inventory.quantity = quantity
+                inventory.is_unlimited = False
             if delta:
                 db.add(InventoryMovement(
                     store_id=job.store_id,
@@ -333,6 +348,80 @@ def _sync_customers(db: Session, job: SyncJob) -> int:
     return processed
 
 
+def _sync_order_items(db: Session, job: SyncJob, order: Order) -> int:
+    payload = salla_api_request(
+        db,
+        connection_id=_connection_id(db, job.store_id),
+        method="GET",
+        path="/orders/items",
+        params={"order_id": order.salla_order_id},
+    )
+    rows, _ = _data_rows(payload)
+    seen_ids: set[str] = set()
+    for raw in rows:
+        item_id = _external_id(raw.get("id"))
+        name = raw.get("name")
+        quantity = _integer(raw.get("quantity"))
+        amounts = raw.get("amounts")
+        total = _decimal(amounts.get("total")) if isinstance(amounts, dict) else None
+        if item_id is None or not isinstance(name, str) or not name.strip():
+            continue
+        if quantity is None or quantity < 1 or total is None:
+            continue
+        seen_ids.add(item_id)
+        sku_value = raw.get("sku")
+        sku = str(sku_value)[:150] if sku_value is not None else None
+        variant_id = None
+        if sku:
+            matching_variants = db.scalars(select(ProductVariant.id).where(
+                ProductVariant.store_id == job.store_id,
+                ProductVariant.sku == sku,
+            ).limit(2)).all()
+            if len(matching_variants) == 1:
+                variant_id = matching_variants[0]
+        unit_price = total / Decimal(quantity)
+        item = db.scalar(select(OrderItem).where(
+            OrderItem.store_id == job.store_id,
+            OrderItem.order_id == order.id,
+            OrderItem.salla_item_id == item_id,
+        ))
+        if item is None:
+            item = OrderItem(
+                store_id=job.store_id,
+                order_id=order.id,
+                salla_item_id=item_id,
+                product_variant_id=variant_id,
+                product_name=name.strip()[:500],
+                sku=sku,
+                quantity=quantity,
+                unit_price=unit_price,
+                total_price=total,
+            )
+            db.add(item)
+        else:
+            item.product_variant_id = variant_id
+            item.product_name = name.strip()[:500]
+            item.sku = sku
+            item.quantity = quantity
+            item.unit_price = unit_price
+            item.total_price = total
+
+    if seen_ids:
+        existing = db.scalars(select(OrderItem).where(
+            OrderItem.store_id == job.store_id,
+            OrderItem.order_id == order.id,
+        )).all()
+        for item in existing:
+            if item.salla_item_id and item.salla_item_id not in seen_ids:
+                db.delete(item)
+    elif not rows:
+        db.query(OrderItem).filter(
+            OrderItem.store_id == job.store_id,
+            OrderItem.order_id == order.id,
+        ).delete(synchronize_session=False)
+    return len(rows)
+
+
 def _sync_orders(db: Session, job: SyncJob) -> int:
     processed = 0
     store = db.get(Store, job.store_id)
@@ -385,16 +474,24 @@ def _sync_orders(db: Session, job: SyncJob) -> int:
                     currency_code=currency_code,
                     total_amount=amount,
                     placed_at=placed_at,
+                    source_updated_at=_parse_remote_date(raw.get("updated_at")),
                     metadata_json=safe_metadata,
                 )
                 db.add(order)
+                db.flush()
             else:
-                order.customer_id = customer.id if customer else None
+                if customer is not None:
+                    order.customer_id = customer.id
                 order.status = str(status)[:80]
                 order.currency_code = currency_code
                 order.total_amount = amount
-                order.placed_at = placed_at
+                if placed_at is not None:
+                    order.placed_at = placed_at
+                updated_at = _parse_remote_date(raw.get("updated_at"))
+                if updated_at is not None:
+                    order.source_updated_at = updated_at
                 order.metadata_json = safe_metadata
+            _sync_order_items(db, job, order)
         processed += len(rows)
         job.records_processed += len(rows)
         job.cursor = {"resource": "orders", "page": page}
