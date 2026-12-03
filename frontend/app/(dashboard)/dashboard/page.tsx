@@ -41,6 +41,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {isLoading ? <div className="py-10 text-center text-sm text-slate-400">Loading store data…</div> :
+              error ? <EmptyState icon={Store} title="Store data unavailable" description="The store list could not be loaded. Check your access and API connection." /> :
               stores.length === 0 ? <EmptyState icon={Store} title="No stores assigned" description="Stores assigned to your staff account will appear here. Contact a platform administrator if you need access." /> :
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[540px] text-left text-sm">
