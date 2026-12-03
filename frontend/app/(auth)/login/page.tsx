@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LockKeyhole, Store } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -29,9 +29,9 @@ export default function LoginPage() {
     }
   }
 
-  if (!isLoading && isAuthenticated) {
-    router.replace("/dashboard");
-  }
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) router.replace("/dashboard");
+  }, [isLoading, isAuthenticated, router]);
 
   return (
     <main className="grid min-h-screen bg-white lg:grid-cols-[1fr_0.9fr]">
