@@ -27,13 +27,17 @@ from app.schemas.staff import (
     StoreAssignment,
 )
 from app.services.passwords import hash_password
+from app.services.authorization import require_permission
 
 router = APIRouter(prefix="/team", tags=["staff management"])
 
 
-def _require_platform_admin(actor: User) -> None:
-    if not actor.is_platform_admin or not actor.is_active:
-        raise HTTPException(status_code=403, detail="Platform administrator access required")
+def _require_team_read(db: Session, actor: User) -> None:
+    require_permission(db, user=actor, permission_key="team.read")
+
+
+def _require_team_manage(db: Session, actor: User) -> None:
+    require_permission(db, user=actor, permission_key="team.manage")
 
 
 def _audit(
@@ -62,7 +66,7 @@ def list_staff(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[User]:
-    _require_platform_admin(actor)
+    _require_team_read(db, actor)
     return list(db.scalars(select(User).order_by(User.email)).all())
 
 
@@ -73,7 +77,7 @@ def create_staff(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> User:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     email = str(payload.email).strip().lower()
     if db.scalar(select(User.id).where(User.email == email)) is not None:
         raise HTTPException(status_code=409, detail="Email is already registered")
@@ -106,7 +110,7 @@ def update_staff(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> User:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="Staff member not found")
@@ -138,7 +142,7 @@ def reset_staff_password(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> None:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="Staff member not found")
@@ -158,7 +162,7 @@ def list_roles(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[Role]:
-    _require_platform_admin(actor)
+    _require_team_read(db, actor)
     return list(db.scalars(select(Role).order_by(Role.name)).all())
 
 
@@ -170,7 +174,7 @@ def assign_role(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> None:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     user, role = db.get(User, user_id), db.get(Role, payload.role_id)
     if user is None or role is None:
         raise HTTPException(status_code=404, detail="Staff member or role not found")
@@ -190,7 +194,7 @@ def revoke_role(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> None:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     assignment = db.get(UserRole, (user_id, role_id))
     if assignment is None:
         raise HTTPException(status_code=404, detail="Role assignment not found")
@@ -209,7 +213,7 @@ def assign_store(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> None:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     user, store = db.get(User, user_id), db.get(Store, payload.store_id)
     if user is None or store is None:
         raise HTTPException(status_code=404, detail="Staff member or store not found")
@@ -229,7 +233,7 @@ def revoke_store(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> None:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     assignment = db.get(UserStoreAccess, (user_id, store_id))
     if assignment is None:
         raise HTTPException(status_code=404, detail="Store assignment not found")
@@ -247,7 +251,7 @@ def get_staff_access(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    _require_platform_admin(actor)
+    _require_team_read(db, actor)
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="Staff member not found")
@@ -273,7 +277,7 @@ def get_role_permissions(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    _require_platform_admin(actor)
+    _require_team_read(db, actor)
     role = db.get(Role, role_id)
     if role is None:
         raise HTTPException(status_code=404, detail="Role not found")
@@ -297,7 +301,7 @@ def replace_role_permissions(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     role = db.get(Role, role_id)
     if role is None:
         raise HTTPException(status_code=404, detail="Role not found")
@@ -325,7 +329,7 @@ def list_permissions(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[Permission]:
-    _require_platform_admin(actor)
+    _require_team_read(db, actor)
     return list(db.scalars(select(Permission).order_by(Permission.key)).all())
 
 
@@ -336,7 +340,7 @@ def create_custom_role(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Role:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     role = Role(
         name=payload.name.strip(),
         description=payload.description.strip() if payload.description else None,
@@ -364,7 +368,7 @@ def update_custom_role(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Role:
-    _require_platform_admin(actor)
+    _require_team_manage(db, actor)
     role = db.get(Role, role_id)
     if role is None:
         raise HTTPException(status_code=404, detail="Role not found")
