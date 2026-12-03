@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.auth import get_current_user
 from app.core.database import get_db
-from app.models import AuditLog, Store, StoreSetting, User, UserStoreAccess
+from app.models import AuditLog, OAuthCredential, Store, StoreConnection, StoreSetting, User, UserStoreAccess
 from app.schemas.store import StoreCreate, StoreOut, StoreSettingUpsert, StoreUpdate
 from app.services.authorization import require_store_permission, require_permission
 
@@ -161,3 +161,36 @@ def upsert_store_setting(
         db.rollback()
         raise HTTPException(status_code=409, detail="Setting was modified concurrently") from None
     return {"store_id": str(store_id), "key": normalized_key, "value": payload.value}
+
+
+
+@router.get("/{store_id}/connection")
+def get_store_connection(
+    store_id: UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    _get_authorized_store(db, user, store_id, "stores.read")
+    connection = db.scalar(
+        select(StoreConnection).where(
+            StoreConnection.store_id == store_id,
+            StoreConnection.provider == "salla",
+        )
+    )
+    if connection is None:
+        return {"store_id": str(store_id), "connected": False, "status": "not_connected"}
+    credential = db.scalar(
+        select(OAuthCredential).where(OAuthCredential.connection_id == connection.id)
+    )
+    return {
+        "store_id": str(store_id),
+        "connection_id": str(connection.id),
+        "provider": connection.provider,
+        "external_account_id": connection.external_account_id,
+        "status": connection.status,
+        "connected": credential is not None and connection.status == "connected",
+        "access_token_expires_at": (
+            credential.access_token_expires_at.isoformat()
+            if credential and credential.access_token_expires_at else None
+        ),
+    }
