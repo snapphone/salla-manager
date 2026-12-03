@@ -37,7 +37,7 @@ export default function AnalyticsPage() {
   const { stores, isLoading: storesLoading } = useStores();
   const today = dateString(new Date());
   const thirtyDaysAgo = dateString(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000));
-  const [storeId, setStoreId] = useState("all");
+  const [selectedStoreIds, setSelectedStoreIds] = useState<string[]>([]);
   const [fromDate, setFromDate] = useState(thirtyDaysAgo);
   const [toDate, setToDate] = useState(today);
   const [data, setData] = useState<AnalyticsResponse | null>(null);
@@ -49,7 +49,7 @@ export default function AnalyticsPage() {
     setError("");
     try {
       const params = new URLSearchParams({ from_date: fromDate, to_date: toDate });
-      if (storeId !== "all") params.set("store_id", storeId);
+      selectedStoreIds.forEach((id) => params.append("store_ids", id));
       const response = await apiFetch("/analytics/summary?" + params.toString(), { cache: "no-store" });
       if (!response.ok) {
         let message = "Unable to load analytics (" + response.status + ")";
@@ -63,7 +63,7 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }, [apiFetch, fromDate, storeId, toDate]);
+  }, [apiFetch, fromDate, selectedStoreIds, toDate]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -72,10 +72,10 @@ export default function AnalyticsPage() {
       <PageHeading eyebrow="Insights" title="Analytics" description="Verified operational metrics from synchronized records. Order totals are separated by currency; values are never combined across currencies." action={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button>} />
       <Card className="mb-5"><CardContent className="grid gap-3 pt-5 md:grid-cols-[1.2fr_1fr_1fr_auto] md:items-end">
         <div><label htmlFor="analytics-store" className="mb-2 block text-xs font-semibold text-slate-600">Store scope</label>
-          <Select id="analytics-store" className="w-full" value={storeId} onChange={(event) => setStoreId(event.target.value)} disabled={storesLoading}>
-            <option value="all">All assigned stores</option>
+          <Select id="analytics-store" multiple size={Math.min(5, Math.max(2, stores.length))} className="h-auto min-h-10 w-full py-2" value={selectedStoreIds} onChange={(event) => setSelectedStoreIds(Array.from(event.target.selectedOptions, (option) => option.value).filter(Boolean))} disabled={storesLoading || !stores.length}>
             {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
           </Select>
+          <p className="mt-1 text-[10px] text-slate-400">Choose one or more stores; leave empty to include all stores available to your account.</p>
         </div>
         <div><label htmlFor="analytics-from" className="mb-2 block text-xs font-semibold text-slate-600">From</label><input id="analytics-from" type="date" value={fromDate} max={toDate} onChange={(event) => setFromDate(event.target.value)} className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" /></div>
         <div><label htmlFor="analytics-to" className="mb-2 block text-xs font-semibold text-slate-600">To</label><input id="analytics-to" type="date" value={toDate} min={fromDate} max={today} onChange={(event) => setToDate(event.target.value)} className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" /></div>
@@ -86,7 +86,7 @@ export default function AnalyticsPage() {
         !data || data.store_count === 0 ? <EmptyState icon={BarChart3} title="No accessible store data" description="Connect or assign a store and synchronize its Salla records to populate analytics." /> :
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <Badge variant="muted">{data.scope === "store" ? "Single store" : data.scope === "all_stores" ? "All stores" : "All assigned stores"}</Badge>
+            <Badge variant="muted">{data.scope === "store" ? "Single store" : data.scope === "selected_stores" ? "Selected stores" : data.scope === "all_stores" ? "All stores" : "All assigned stores"}</Badge>
             <span>{data.store_count} stores</span>
             <span>·</span>
             <span>{data.period.from} to {data.period.to}</span>
