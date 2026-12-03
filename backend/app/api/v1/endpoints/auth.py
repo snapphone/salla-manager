@@ -79,8 +79,15 @@ def _new_refresh_session(
 
 
 def _token_response(user: User) -> TokenResponse:
+    try:
+        access_token = create_access_token(user.id)
+    except RuntimeError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Staff authentication is not configured",
+        ) from None
     return TokenResponse(
-        access_token=create_access_token(user.id),
+        access_token=access_token,
         expires_in=settings.access_token_minutes * 60,
         user=UserSummary.model_validate(user),
     )
@@ -137,6 +144,8 @@ def login(
     except Exception:
         db.rollback()
         raise
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     _set_refresh_cookie(response, refresh_token)
     return result
 
@@ -194,6 +203,8 @@ def refresh(
         db.rollback()
         raise
 
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     _set_refresh_cookie(response, new_raw_token)
     return result
 
