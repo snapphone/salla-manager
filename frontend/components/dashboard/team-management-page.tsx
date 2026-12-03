@@ -31,6 +31,7 @@ export function TeamManagementPage() {
   const [staff, setStaff] = useState<StaffRecord[]>([]);
   const [roles, setRoles] = useState<RoleRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const [canManage, setCanManage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -48,10 +49,12 @@ export function TeamManagementPage() {
     setLoading(true);
     setError("");
     try {
-      const [staffResponse, rolesResponse] = await Promise.all([
+      const [staffResponse, rolesResponse, manageProbe] = await Promise.all([
         apiFetch("/team?store_id=" + encodeURIComponent(storeId), { cache: "no-store" }),
         apiFetch("/team/roles", { cache: "no-store" }),
+        apiFetch("/team", { cache: "no-store" }),
       ]);
+      setCanManage(manageProbe.ok);
       if (!staffResponse.ok) throw new Error(await getError(staffResponse));
       if (!rolesResponse.ok) throw new Error(await getError(rolesResponse));
       setStaff((await staffResponse.json()) as StaffRecord[]);
@@ -138,19 +141,30 @@ export function TeamManagementPage() {
             }
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><UserPlus className="size-4 text-blue-700" /> Add staff member</CardTitle><p className="text-xs text-slate-500">A staff account is separate from Salla customers.</p></CardHeader>
-          <CardContent>
-            <form onSubmit={createStaff} className="space-y-3">
-              <div><label htmlFor="staff-name" className="mb-1.5 block text-xs font-medium text-slate-600">Full name</label><Input id="staff-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required maxLength={150} /></div>
-              <div><label htmlFor="staff-email" className="mb-1.5 block text-xs font-medium text-slate-600">Work email</label><Input id="staff-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={320} /></div>
-              <div><label htmlFor="staff-password" className="mb-1.5 block text-xs font-medium text-slate-600">Temporary password</label><Input id="staff-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={12} autoComplete="new-password" /><p className="mt-1 text-[11px] text-slate-400">At least 12 characters.</p></div>
-              <div><label htmlFor="staff-role" className="mb-1.5 block text-xs font-medium text-slate-600">Role</label><Select id="staff-role" className="w-full" value={roleId} onChange={(event) => setRoleId(event.target.value)} required><option value="">Select role</option>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</Select></div>
-              <Button type="submit" className="w-full" disabled={saving || !storeId || !roleId}>{saving ? "Creating…" : "Create and assign staff"}</Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+        {canManage ? (
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><UserPlus className="size-4 text-blue-700" /> Add staff member</CardTitle><p className="text-xs text-slate-500">A staff account is separate from Salla customers.</p></CardHeader>
+            <CardContent>
+              <form onSubmit={createStaff} className="space-y-3">
+                <div><label htmlFor="staff-name" className="mb-1.5 block text-xs font-medium text-slate-600">Full name</label><Input id="staff-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required maxLength={150} /></div>
+                <div><label htmlFor="staff-email" className="mb-1.5 block text-xs font-medium text-slate-600">Work email</label><Input id="staff-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={320} /></div>
+                <div><label htmlFor="staff-password" className="mb-1.5 block text-xs font-medium text-slate-600">Temporary password</label><Input id="staff-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={12} autoComplete="new-password" /><p className="mt-1 text-[11px] text-slate-400">At least 12 characters.</p></div>
+                <div><label htmlFor="staff-role" className="mb-1.5 block text-xs font-medium text-slate-600">Role</label><Select id="staff-role" className="w-full" value={roleId} onChange={(event) => setRoleId(event.target.value)} required><option value="">Select role</option>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</Select></div>
+                <Button type="submit" className="w-full" disabled={saving || !storeId || !roleId}>{saving ? "Creating…" : "Create and assign staff"}</Button>
+              </form>
+            </CardContent>
+          </Card>
+  
+        ) : (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="rounded-xl bg-slate-50 p-4">
+                <p className="text-sm font-semibold text-slate-800">View-only team access</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Your role can view staff assigned to this store. A user with team.manage permission must create accounts and change assignments.</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}      </div>
     </>
   );
 }
