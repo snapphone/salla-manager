@@ -213,13 +213,18 @@ def get_store_connection(
     credential = db.scalar(
         select(OAuthCredential).where(OAuthCredential.connection_id == connection.id)
     )
+    is_connected = credential is not None and connection.status == "connected"
+    display_status = connection.status
+    if credential is None and connection.status == "connected":
+        display_status = "reauthorization_required"
     return {
         "store_id": str(store_id),
         "connection_id": str(connection.id),
         "provider": connection.provider,
         "external_account_id": connection.external_account_id,
-        "status": connection.status,
-        "connected": credential is not None and connection.status == "connected",
+        "status": display_status,
+        "connected": is_connected,
+        "granted_scopes": connection.granted_scopes or [],
         "access_token_expires_at": (
             credential.access_token_expires_at.isoformat()
             if credential and credential.access_token_expires_at else None
