@@ -1,14 +1,14 @@
 """Validated request and response models for staff administration."""
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from typing import Annotated
 
 Password = Annotated[str, StringConstraints(min_length=12, max_length=1024)]
 
 
 class StaffCreate(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=3, max_length=320, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
     full_name: str = Field(min_length=1, max_length=150)
     password: Password
     is_active: bool = True
