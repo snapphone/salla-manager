@@ -5,7 +5,7 @@ from app.models import Base
 def test_all_store_owned_business_tables_have_store_id() -> None:
     required = {
         "products", "product_variants", "inventory", "inventory_movements",
-        "customers", "orders", "order_items",
+        "customers", "orders", "order_items", "webhook_events",
     }
     assert required.issubset(Base.metadata.tables)
     for table_name in required:
