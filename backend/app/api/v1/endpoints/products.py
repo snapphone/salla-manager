@@ -2,7 +2,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.v1.endpoints.auth import get_current_user
@@ -96,7 +96,7 @@ def list_products(
         filters.append(Product.is_active.is_(is_active))
 
     count = db.scalar(
-        select(__import__("sqlalchemy").func.count(Product.id)).where(*filters)
+        select(func.count(Product.id)).where(*filters)
     ) or 0
     products = db.scalars(
         _base_statement(store_id)
