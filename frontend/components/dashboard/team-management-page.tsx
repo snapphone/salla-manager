@@ -198,7 +198,7 @@ export function TeamManagementPage() {
         <Card>
           <CardHeader><CardTitle>Staff assigned to this store</CardTitle><p className="text-xs text-slate-500">The server limits this list to the selected store and your permissions.</p></CardHeader>
           <CardContent>
-            {loading || storesLoading ? <div className="py-10 text-center text-sm text-slate-400">Loading team…</div> :
+            {error ? <div className="py-10 text-center text-sm text-slate-500">Team records could not be loaded.</div> : loading || storesLoading ? <div className="py-10 text-center text-sm text-slate-400">Loading team…</div> :
               staff.length === 0 ? <EmptyState icon={Users} title="No staff records" description="No staff members are currently assigned to this store, or your account cannot view this team." /> :
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] text-left text-sm">
