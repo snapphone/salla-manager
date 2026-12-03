@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -23,6 +23,9 @@ from app.models import (
 from app.services.credential_encryption import decrypt_token
 from app.services.salla_oauth import save_salla_tokens
 from app.services.salla_webhook_security import verify_salla_signature
+from app.api.v1.endpoints.auth import get_current_user
+from app.models import User
+from app.services.authorization import require_permission
 
 router = APIRouter(prefix="/webhooks", tags=["Salla webhooks"])
 MAX_WEBHOOK_BYTES = 1_048_576
@@ -285,3 +288,39 @@ async def receive_salla_webhook(
 
     db.commit()
     return {"received": True, "event": event_name}
+
+
+
+@router.get("/events")
+def list_webhook_events(
+    event_name: str | None = Query(default=None, max_length=120),
+    event_status: str | None = Query(default=None, alias="status", max_length=30),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100000),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    require_permission(db, user=user, permission_key="team.manage")
+    statement = select(WebhookEvent)
+    if event_name:
+        statement = statement.where(WebhookEvent.event_name == event_name)
+    if event_status:
+        statement = statement.where(WebhookEvent.status == event_status)
+    rows = db.scalars(statement.order_by(
+        WebhookEvent.received_at.desc(), WebhookEvent.id.desc()
+    ).offset(offset).limit(limit)).all()
+    return {
+        "items": [{
+            "id": str(row.id),
+            "store_id": str(row.store_id) if row.store_id else None,
+            "merchant_id": row.merchant_id,
+            "event_name": row.event_name,
+            "status": row.status,
+            "error_message": row.error_message,
+            "received_at": row.received_at.isoformat(),
+            "processed_at": row.processed_at.isoformat() if row.processed_at else None,
+            "payload": row.payload,
+        } for row in rows],
+        "limit": limit,
+        "offset": offset,
+    }
