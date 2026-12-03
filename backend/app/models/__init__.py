@@ -10,6 +10,7 @@ from app.models.store_connection import StoreConnection
 from app.models.oauth_credential import OAuthCredential
 from app.models.audit_log import AuditLog
 from app.models.system_setting import SystemSetting
+from app.models.refresh_session import RefreshSession
 
 __all__ = [
     "Base",
@@ -25,4 +26,5 @@ __all__ = [
     "OAuthCredential",
     "AuditLog",
     "SystemSetting",
+    "RefreshSession",
 ]
