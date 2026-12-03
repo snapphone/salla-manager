@@ -6,3 +6,5 @@ pydantic-settings
 alembic>=1.13,<2.0
 httpx
 cryptography
+pwdlib[argon2]>=0.2,<1.0
+PyJWT[crypto]>=2.10,<3.0
