@@ -89,7 +89,7 @@ export default function StoresPage() {
                   <td className="py-4 pr-4 font-mono text-xs text-slate-500">{store.salla_store_id || "—"}</td>
                   <td className="py-4 pr-4 text-slate-600">{store.domain || "—"}</td>
                   <td className="py-4 pr-4 text-slate-600">{store.currency_code}</td>
-                  <td className="py-4 pr-4"><Badge variant={store.connected ? "success" : "warning"}>{store.connected === true ? "Connected" : store.connected === false ? store.connection_status || "Not connected" : "Unknown"}</Badge></td>
+                  <td className="py-4 pr-4"><Badge variant={store.connected === true ? "success" : store.connected === false ? "warning" : "muted"}>{store.connected === true ? "Connected" : store.connected === false ? store.connection_status || "Not connected" : "Unknown"}</Badge></td>
                   <td className="py-4 text-right"><Link href={"/products?store_id=" + store.id} className="text-xs font-semibold text-blue-700 hover:underline">Open store</Link></td>
                 </tr>)}
               </tbody>
