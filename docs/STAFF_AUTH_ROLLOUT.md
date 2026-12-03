@@ -128,6 +128,7 @@ All routes below require a staff Bearer access token except the existing service
 | GET | `/api/v1/stores` | List active stores visible to the caller |
 | POST | `/api/v1/stores` | Create store (platform admin) |
 | GET | `/api/v1/stores/{store_id}` | Read assigned store |
+| GET | `/api/v1/stores/{store_id}/connection` | Read safe Salla connection status and token expiry |
 | PATCH | `/api/v1/stores/{store_id}` | Update store with stores.manage |
 | GET | `/api/v1/stores/{store_id}/settings` | Read store settings |
 | PUT | `/api/v1/stores/{store_id}/settings/{key}` | Upsert a setting with settings.manage |
@@ -228,5 +229,5 @@ Configure the Salla Partner App:
 
 The receiver requires X-Salla-Security-Strategy: Signature and validates X-Salla-Signature as HMAC-SHA256 over the exact raw request body using a timing-safe comparison. It rejects missing/invalid signatures, caps request bodies at 1 MiB, deduplicates by SHA-256 of the raw body, and never stores plaintext access/refresh tokens in the webhook event payload. The authorization event creates or updates the store and Salla connection, encrypts both tokens, and then fetches merchant profile details in a background task. app.uninstalled marks the connection disconnected and deletes stored credentials while preserving store and sales history.
 
-Other app/store events are recorded in webhook_events for subsequent processing; catalog/order/customer synchronization is not yet implemented. Do not subscribe to store events until their event processors are implemented.
+Other app/store events are recorded in webhook_events for subsequent processing; catalog/order/customer synchronization is not yet implemented. The Salla Merchant API client uses the encrypted, serialized token refresh service. Do not subscribe to store events until their event processors are implemented.
 
