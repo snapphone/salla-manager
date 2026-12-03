@@ -1,6 +1,6 @@
 # Staff authentication rollout
 
-The dev branch now contains staff authentication, staff/RBAC administration, store management, store settings, store-scoped audit logs, catalog/inventory/sales data models and read APIs, and a verified Salla Easy Mode authorization webhook. It is not enabled for use until the API image is rebuilt, the JWT secret is configured, and the pending migrations are applied.
+The dev branch now contains staff authentication and RBAC, store management, store-scoped catalog/inventory/orders/customers, durable Salla synchronization, webhook-triggered sync jobs, audit logs, analytics, and the initial Next.js dashboard. It is not enabled for use until the API image is rebuilt, the JWT secret is configured, and the pending migration is applied.
 
 ## Security model
 
@@ -49,6 +49,7 @@ Optional settings and defaults:
 | `JWT_AUDIENCE` | `salla-manager-dashboard` |
 | `ACCESS_TOKEN_MINUTES` | `15` |
 | `REFRESH_TOKEN_DAYS` | `14` |
+| `CORS_ORIGINS` | `http://localhost:3000`, `http://127.0.0.1:3000` |
 
 ## One-time database migration
 
@@ -144,6 +145,7 @@ Staff and store-management routes require a Bearer access token. The Salla webho
 | GET | `/api/v1/stores/{store_id}/sync-jobs` | List sync jobs |
 | GET | `/api/v1/stores/{store_id}/sync-jobs/{job_id}` | Read sync job and logs |
 | GET | `/api/v1/webhooks/events` | Inspect sanitized webhook event statuses (team.manage) |
+| GET | `/api/v1/analytics/summary` | Store-isolated operational metrics; currency totals remain separate |
 
 Store-specific endpoints enforce both permission and store assignment in the backend. Unauthorized store IDs return 404 to avoid disclosing other stores. Store records are deactivated rather than hard-deleted so historical references remain intact.
 
