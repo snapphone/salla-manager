@@ -14,6 +14,7 @@ import { useStores } from "@/hooks/use-stores";
 
 type StaffRecord = { id: string; email: string; full_name: string; is_active: boolean; is_platform_admin: boolean };
 type RoleRecord = { id: string; name: string; description: string | null; is_system: boolean };
+type PermissionRecord = { id: string; key: string; description: string | null };
 
 async function getError(response: Response) {
   try {
@@ -30,6 +31,12 @@ export function TeamManagementPage() {
   const [storeId, setStoreId] = useState("");
   const [staff, setStaff] = useState<StaffRecord[]>([]);
   const [roles, setRoles] = useState<RoleRecord[]>([]);
+  const [permissions, setPermissions] = useState<PermissionRecord[]>([]);
+  const [selectedRoleId, setSelectedRoleId] = useState("");
+  const [rolePermissionIds, setRolePermissionIds] = useState<string[]>([]);
+  const [roleName, setRoleName] = useState("");
+  const [roleDescription, setRoleDescription] = useState("");
+  const [savingRole, setSavingRole] = useState(false);
   const [loading, setLoading] = useState(false);
   const [canManage, setCanManage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -61,6 +68,11 @@ export function TeamManagementPage() {
       const roleList = (await rolesResponse.json()) as RoleRecord[];
       setRoles(roleList);
       setRoleId((current) => current || roleList[0]?.id || "");
+      setSelectedRoleId((current) => current && roleList.some((role) => role.id === current) ? current : roleList[0]?.id || "");
+      if (manageProbe.ok) {
+        const permissionResponse = await apiFetch("/team/permissions", { cache: "no-store" });
+        if (permissionResponse.ok) setPermissions((await permissionResponse.json()) as PermissionRecord[]);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load team");
       setStaff([]);
@@ -70,6 +82,68 @@ export function TeamManagementPage() {
   }, [apiFetch, storeId]);
 
   useEffect(() => { void load(); }, [load]);
+
+  const loadRolePermissions = useCallback(async () => {
+    if (!selectedRoleId || !canManage) {
+      setRolePermissionIds([]);
+      return;
+    }
+    try {
+      const response = await apiFetch("/team/roles/" + selectedRoleId + "/permissions", { cache: "no-store" });
+      if (!response.ok) throw new Error(await getError(response));
+      const payload = (await response.json()) as { permissions?: PermissionRecord[] };
+      setRolePermissionIds((payload.permissions || []).map((permission) => permission.id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load role permissions");
+    }
+  }, [apiFetch, canManage, selectedRoleId]);
+
+  useEffect(() => { void loadRolePermissions(); }, [loadRolePermissions]);
+
+  async function createRole(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSavingRole(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await apiFetch("/team/roles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: roleName.trim(), description: roleDescription.trim() || null }),
+      });
+      if (!response.ok) throw new Error(await getError(response));
+      const role = (await response.json()) as RoleRecord;
+      setRoleName("");
+      setRoleDescription("");
+      setNotice("Custom role created. Select it to configure permissions.");
+      await load();
+      setSelectedRoleId(role.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to create role");
+    } finally {
+      setSavingRole(false);
+    }
+  }
+
+  async function saveRolePermissions() {
+    if (!selectedRoleId) return;
+    setSavingRole(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await apiFetch("/team/roles/" + selectedRoleId + "/permissions", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ permission_ids: rolePermissionIds }),
+      });
+      if (!response.ok) throw new Error(await getError(response));
+      setNotice("Role permissions saved.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save role permissions");
+    } finally {
+      setSavingRole(false);
+    }
+  }
 
   async function createStaff(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -164,7 +238,43 @@ export function TeamManagementPage() {
               </div>
             </CardContent>
           </Card>
-        )}      </div>
+        )}
+      </div>
+      {canManage ? (
+        <Card className="mt-5">
+          <CardHeader><CardTitle>Roles and permissions</CardTitle><p className="text-xs text-slate-500">Configure the permission set attached to each staff role. Backend authorization remains authoritative.</p></CardHeader>
+          <CardContent>
+            <div className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
+              <div>
+                <label htmlFor="role-select" className="mb-2 block text-xs font-semibold text-slate-600">Select role</label>
+                <Select id="role-select" className="w-full" value={selectedRoleId} onChange={(event) => setSelectedRoleId(event.target.value)}>
+                  {roles.map((role) => <option key={role.id} value={role.id}>{role.name}{role.is_system ? " · Built-in" : ""}</option>)}
+                </Select>
+                <form onSubmit={createRole} className="mt-5 space-y-2 rounded-xl bg-slate-50 p-4">
+                  <p className="text-xs font-semibold text-slate-700">Create custom role</p>
+                  <Input value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder="Role name" required minLength={2} maxLength={80} />
+                  <Input value={roleDescription} onChange={(event) => setRoleDescription(event.target.value)} placeholder="Description (optional)" maxLength={2000} />
+                  <Button type="submit" variant="secondary" size="sm" disabled={savingRole}>Create role</Button>
+                </form>
+              </div>
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-xs font-semibold text-slate-700">Allowed permissions</p>
+                  <Button size="sm" onClick={() => void saveRolePermissions()} disabled={savingRole || !selectedRoleId}>Save permissions</Button>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {permissions.map((permission) => (
+                    <label key={permission.id} className="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 hover:bg-slate-50">
+                      <input type="checkbox" checked={rolePermissionIds.includes(permission.id)} onChange={(event) => setRolePermissionIds((current) => event.target.checked ? [...current, permission.id] : current.filter((id) => id !== permission.id))} className="mt-0.5 size-4 accent-blue-600" />
+                      <span><span className="block text-xs font-semibold text-slate-700">{permission.key}</span><span className="mt-1 block text-[10px] leading-4 text-slate-400">{permission.description || "No description"}</span></span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
     </>
   );
 }
