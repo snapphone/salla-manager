@@ -37,6 +37,6 @@ Do not use a wildcard origin with credentialed cookies. Keep the dashboard and A
 
 ## Current dashboard scope
 
-Implemented: staff login/session refresh, protected responsive navigation, store portfolio and connection status, product/inventory/order/customer tables, store sync queue actions, staff creation/role/store assignment, audit activity, and store settings JSON editor.
+Implemented: staff login/session refresh, protected responsive navigation, store portfolio and registration, product/inventory/order/customer tables with filtering and pagination, store sync queue and job status, staff creation/role/store assignment, custom role permission matrix, audit activity, store settings JSON editor, and store-scoped analytics with currency-separated order totals.
 
-Analytics remains intentionally empty until verified reporting endpoints are implemented. The sync action queues work; the dedicated Compose worker service must be running to process queued jobs.
+Analytics uses only persisted backend records and does not combine values across currencies. The sync action queues work; the dedicated Compose worker service must be running to process queued jobs.
