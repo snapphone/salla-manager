@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.auth import get_current_user
 from app.core.database import get_db
-from app.models import AuditLog, Role, Store, User, UserRole, UserStoreAccess
+from app.models import AuditLog, RefreshSession, Role, Store, User, UserRole, UserStoreAccess
 from app.schemas.staff import (
     RoleAssignment,
     RoleOut,
@@ -112,6 +112,12 @@ def update_staff(
     for key, value in changes.items():
         if value is not None:
             setattr(user, key, value.strip() if key == "full_name" else value)
+    if changes.get("is_active") is False:
+        from datetime import datetime, timezone
+        db.query(RefreshSession).filter(
+            RefreshSession.user_id == user.id,
+            RefreshSession.revoked_at.is_(None),
+        ).update({RefreshSession.revoked_at: datetime.now(timezone.utc)}, synchronize_session=False)
     _audit(db, actor=actor, request=request, action="team.user_updated",
            resource_type="user", resource_id=user.id,
            details={"changed_fields": sorted(changes)})
@@ -132,7 +138,12 @@ def reset_staff_password(
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="Staff member not found")
+    from datetime import datetime, timezone
     user.password_hash = hash_password(payload.password)
+    db.query(RefreshSession).filter(
+        RefreshSession.user_id == user.id,
+        RefreshSession.revoked_at.is_(None),
+    ).update({RefreshSession.revoked_at: datetime.now(timezone.utc)}, synchronize_session=False)
     _audit(db, actor=actor, request=request, action="team.password_reset",
            resource_type="user", resource_id=user.id, details={})
     db.commit()
@@ -223,3 +234,29 @@ def revoke_store(
            resource_type="user", resource_id=user_id,
            details={"store_id": str(store_id)})
     db.commit()
+
+
+
+@router.get("/{user_id}/access")
+def get_staff_access(
+    user_id: UUID,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    _require_platform_admin(actor)
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="Staff member not found")
+    roles = db.scalars(
+        select(Role).join(UserRole, UserRole.role_id == Role.id)
+        .where(UserRole.user_id == user_id).order_by(Role.name)
+    ).all()
+    stores = db.scalars(
+        select(Store).join(UserStoreAccess, UserStoreAccess.store_id == Store.id)
+        .where(UserStoreAccess.user_id == user_id).order_by(Store.name)
+    ).all()
+    return {
+        "user_id": str(user.id),
+        "roles": [{"id": str(role.id), "name": role.name} for role in roles],
+        "stores": [{"id": str(store.id), "name": store.name} for store in stores],
+    }
