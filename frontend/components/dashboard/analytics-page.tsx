@@ -82,7 +82,7 @@ export default function AnalyticsPage() {
         <Button onClick={() => void load()} disabled={loading || !fromDate || !toDate}>Apply</Button>
       </CardContent></Card>
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
-      {loading ? <div className="py-16 text-center text-sm text-slate-400">Calculating from synchronized records…</div> :
+      {error ? <div className="py-10 text-center text-sm text-slate-500">Analytics could not be loaded for this account.</div> : loading ? <div className="py-16 text-center text-sm text-slate-400">Calculating from synchronized records…</div> :
         !data || data.store_count === 0 ? <EmptyState icon={BarChart3} title="No accessible store data" description="Connect or assign a store and synchronize its Salla records to populate analytics." /> :
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
