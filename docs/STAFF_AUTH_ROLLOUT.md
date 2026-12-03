@@ -106,7 +106,7 @@ Do not deploy this branch until these checks pass. Rate limiting, password reset
 
 ## Store, team, and audit APIs
 
-All routes below require a staff Bearer access token except the existing service API-key routes. Team administration uses team.read and team.manage permissions; Super Admin bypasses these checks. Store Managers must provide a store_id when listing staff, and the results are restricted to staff assigned to that store.
+Staff and store-management routes require a Bearer access token. The Salla webhook endpoint uses HMAC signature verification, and existing service-to-service routes retain API-key authentication. Team administration uses team.read and team.manage permissions; Super Admin bypasses these checks. Store Managers must provide a store_id when listing staff, and the results are restricted to staff assigned to that store.
 
 | Method | Path | Purpose |
 |---|---|---|
