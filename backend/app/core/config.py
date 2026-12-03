@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     access_token_minutes: int = Field(default=15, ge=5, le=60)
     refresh_token_days: int = Field(default=14, ge=1, le=90)
 
+    # Salla Partner app credentials are optional until OAuth is configured.
+    salla_client_id: str | None = Field(default=None, repr=False)
+    salla_client_secret: SecretStr | None = Field(default=None, repr=False)
+    salla_oauth_token_url: str = "https://accounts.salla.sa/oauth2/token"
+    salla_api_base_url: str = "https://api.salla.dev/admin/v2"
+
 
 @lru_cache
 def get_settings() -> Settings:
