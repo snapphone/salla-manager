@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import (
-    Customer, Inventory, InventoryMovement, Order, Product, ProductVariant,
+    Customer, Inventory, InventoryMovement, Order, OrderItem, Product, ProductVariant,
     Store, SyncJob, SyncLog,
 )
 from app.services.salla_client import salla_api_request
@@ -406,7 +406,7 @@ def _sync_order_items(db: Session, job: SyncJob, order: Order) -> int:
             item.unit_price = unit_price
             item.total_price = total
 
-    if seen_ids:
+    if rows and len(seen_ids) == len(rows):
         existing = db.scalars(select(OrderItem).where(
             OrderItem.store_id == job.store_id,
             OrderItem.order_id == order.id,
