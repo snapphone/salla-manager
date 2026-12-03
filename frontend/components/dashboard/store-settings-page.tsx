@@ -40,7 +40,7 @@ export function StoreSettingsPage() {
       const values = payload.settings || {};
       setSettings(values);
       const firstKey = Object.keys(values)[0] || "";
-      setSelectedKey((current) => current && current in values ? current : firstKey);
+      setSelectedKey(firstKey);
       setValueText(firstKey ? JSON.stringify(values[firstKey], null, 2) : "{}");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load settings");
@@ -114,7 +114,8 @@ export function StoreSettingsPage() {
         <Card>
           <CardHeader><CardTitle>Setting keys</CardTitle><p className="text-xs text-slate-500">Existing settings stored for this store.</p></CardHeader>
           <CardContent>
-            {loading || storesLoading ? <p className="py-8 text-center text-sm text-slate-400">Loading settings…</p> :
+            {error ? <p className="py-8 text-center text-sm text-slate-500">Settings could not be loaded.</p> :
+              loading || storesLoading ? <p className="py-8 text-center text-sm text-slate-400">Loading settings…</p> :
               Object.keys(settings).length === 0 ? <EmptyState icon={Settings} title="No settings yet" description="Create the first store setting using a JSON object." /> :
               <div className="space-y-1">
                 {Object.keys(settings).sort().map((key) => <button key={key} onClick={() => chooseKey(key)} className={"flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm " + (selectedKey === key && !newKey ? "bg-blue-50 font-semibold text-blue-800" : "text-slate-600 hover:bg-slate-50")}>
