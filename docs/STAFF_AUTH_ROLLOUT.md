@@ -226,7 +226,7 @@ Keep the existing OAUTH_ENCRYPTION_KEY configured. All Salla access and refresh 
 Configure the Salla Partner App:
 
 1. Select Easy Mode OAuth.
-2. Include the offline_access token scope so Salla issues a refresh token.
+2. Include `offline_access`, `products.read`, `orders.read`, and `customers.read` scopes so refresh and the initial data sync can operate.
 3. Set the App webhook URL to https://salla.snapphoneksa.com/api/v1/webhooks/salla.
 4. Set the webhook security strategy to Signature (not Token and never None).
 5. Copy the current signing secret from the Partners Portal into SALLA_WEBHOOK_SECRET on the VPS.
@@ -234,7 +234,7 @@ Configure the Salla Partner App:
 
 The receiver requires X-Salla-Security-Strategy: Signature and validates X-Salla-Signature as HMAC-SHA256 over the exact raw request body using a timing-safe comparison. It rejects missing/invalid signatures, caps request bodies at 1 MiB, deduplicates by SHA-256 of the raw body, and never stores plaintext access/refresh tokens in the webhook event payload. The authorization event creates or updates the store and Salla connection, encrypts both tokens, and then fetches merchant profile details in a background task. app.uninstalled marks the connection disconnected and deletes stored credentials while preserving store and sales history.
 
-Other app/store events are recorded in webhook_events for subsequent processing. Store synchronization is initiated explicitly through the store-scoped sync-job API and executed by the durable worker. The worker uses sequential pagination, commits page-by-page, retries transient failures, and stores only sanitized progress metadata in sync_logs. Order summaries are enriched through the dedicated `GET /orders/items?order_id=...` endpoint; item totals are stored only when Salla supplies an amount, and unit values are derived from that line total and its quantity. The Salla Merchant API client uses the encrypted, serialized token refresh service.
+The authorization event queues an initial full sync after credentials are saved. Supported order, product, low-stock, and customer webhooks enqueue the corresponding store-scoped sync job; duplicate active jobs are coalesced. Webhook payload storage is allowlisted to identifiers and safe control metadata, excluding tokens and customer contact/address data. The durable worker executes the queued sync jobs. The worker uses sequential pagination, commits page-by-page, retries transient failures, and stores only sanitized progress metadata in sync_logs. Order summaries are enriched through the dedicated `GET /orders/items?order_id=...` endpoint; item totals are stored only when Salla supplies an amount, and unit values are derived from that line total and its quantity. The Salla Merchant API client uses the encrypted, serialized token refresh service.
 
 
 
@@ -269,7 +269,7 @@ Do not start multiple ad-hoc workers until concurrency and operational monitorin
 
 Current synchronization behavior:
 - Products and Salla SKU variants are upserted by store + Salla ID.
-- Inventory is reconciled from `GET /products/quantities`; non-numeric and unlimited quantities are not converted into fake stock values. Changes create inventory movement records.
+- Inventory is reconciled from `GET /products/quantities`; unlimited stock is represented explicitly and numeric stock changes create inventory movement records.
 - Customers are upserted by store + Salla customer ID.
 - Orders are upserted from `GET /orders`; customer links, status, currency, totals, dates, and safe item name/quantity previews are stored.
 - Order line snapshots are fetched from the dedicated `GET /orders/items?order_id=...` endpoint; unit price is derived from the returned line total divided by quantity, and no missing monetary values are fabricated.
