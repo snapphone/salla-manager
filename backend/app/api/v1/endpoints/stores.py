@@ -14,6 +14,28 @@ from app.services.authorization import require_store_permission, require_permiss
 
 router = APIRouter(prefix="/stores", tags=["stores"])
 
+_SENSITIVE_SETTING_KEYS = {
+    "token", "access_token", "refresh_token", "oauth_token",
+    "secret", "client_secret", "password", "api_key",
+    "authorization", "private_key", "encryption_key",
+}
+
+
+def _contains_sensitive_setting(value: object) -> bool:
+    if isinstance(value, dict):
+        for key, nested in value.items():
+            normalized = str(key).strip().lower().replace("-", "_")
+            if normalized in _SENSITIVE_SETTING_KEYS or any(
+                normalized.endswith(suffix)
+                for suffix in ("_token", "_secret", "_password", "_api_key", "_private_key")
+            ):
+                return True
+            if _contains_sensitive_setting(nested):
+                return True
+    elif isinstance(value, list):
+        return any(_contains_sensitive_setting(item) for item in value)
+    return False
+
 
 def _audit(db: Session, *, actor: User, request: Request, store_id: UUID,
            action: str, details: dict) -> None:
@@ -144,6 +166,11 @@ def upsert_store_setting(
     normalized_key = key.strip()
     if not normalized_key or len(normalized_key) > 120:
         raise HTTPException(status_code=422, detail="Setting key must be 1-120 characters")
+    if _contains_sensitive_setting({"key": normalized_key, "value": payload.value}):
+        raise HTTPException(
+            status_code=422,
+            detail="Secrets and credentials must use the encrypted credential storage, not store settings",
+        )
     row = db.scalar(
         select(StoreSetting).where(
             StoreSetting.store_id == store_id, StoreSetting.key == normalized_key
