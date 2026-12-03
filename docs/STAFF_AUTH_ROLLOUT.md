@@ -1,6 +1,6 @@
 # Staff authentication rollout
 
-The dev branch now contains staff authentication, staff/RBAC administration, store management, store settings, and store-scoped audit-log APIs. It is not enabled for use until the API image is rebuilt, the JWT secret is configured, and the pending migrations are applied.
+The dev branch now contains staff authentication, staff/RBAC administration, store management, store settings, store-scoped audit logs, and store-scoped catalog/inventory/sales data models and read APIs. It is not enabled for use until the API image is rebuilt, the JWT secret is configured, and the pending migrations are applied.
 
 ## Security model
 
@@ -110,25 +110,34 @@ All routes below require a staff Bearer access token except the existing service
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | \`/api/v1/team\` | List staff (platform admin) |
-| POST | \`/api/v1/team\` | Create staff (platform admin) |
-| PATCH | \`/api/v1/team/{user_id}\` | Update staff profile or active status |
-| POST | \`/api/v1/team/{user_id}/password\` | Reset staff password and revoke refresh sessions |
-| GET | \`/api/v1/team/roles\` | List roles |
-| PUT | \`/api/v1/team/{user_id}/roles\` | Assign role |
-| DELETE | \`/api/v1/team/{user_id}/roles/{role_id}\` | Revoke role |
-| PUT | \`/api/v1/team/{user_id}/stores\` | Grant store access |
-| DELETE | \`/api/v1/team/{user_id}/stores/{store_id}\` | Revoke store access |
-| GET | \`/api/v1/team/{user_id}/access\` | Inspect role and store assignments |
-| GET | \`/api/v1/team/roles/{role_id}/permissions\` | List role permissions |
-| PUT | \`/api/v1/team/roles/{role_id}/permissions\` | Replace role permissions |
-| GET | \`/api/v1/stores\` | List active stores visible to the caller |
-| POST | \`/api/v1/stores\` | Create store (platform admin) |
-| GET | \`/api/v1/stores/{store_id}\` | Read assigned store |
-| PATCH | \`/api/v1/stores/{store_id}\` | Update store with stores.manage |
-| GET | \`/api/v1/stores/{store_id}/settings\` | Read store settings |
-| PUT | \`/api/v1/stores/{store_id}/settings/{key}\` | Upsert a setting with settings.manage |
-| GET | \`/api/v1/audit-logs\` | Paginated audit events, restricted to assigned stores |
+| GET | `/api/v1/team` | List staff (platform admin) |
+| POST | `/api/v1/team` | Create staff (platform admin) |
+| PATCH | `/api/v1/team/{user_id}` | Update staff profile or active status |
+| POST | `/api/v1/team/{user_id}/password` | Reset staff password and revoke refresh sessions |
+| GET | `/api/v1/team/roles` | List roles |
+| GET | `/api/v1/team/permissions` | List assignable permissions |
+| POST | `/api/v1/team/roles` | Create a custom role |
+| PATCH | `/api/v1/team/roles/{role_id}` | Update a role; built-in role names are protected |
+| PUT | `/api/v1/team/{user_id}/roles` | Assign role |
+| DELETE | `/api/v1/team/{user_id}/roles/{role_id}` | Revoke role |
+| PUT | `/api/v1/team/{user_id}/stores` | Grant store access |
+| DELETE | `/api/v1/team/{user_id}/stores/{store_id}` | Revoke store access |
+| GET | `/api/v1/team/{user_id}/access` | Inspect role and store assignments |
+| GET | `/api/v1/team/roles/{role_id}/permissions` | List role permissions |
+| PUT | `/api/v1/team/roles/{role_id}/permissions` | Replace role permissions |
+| GET | `/api/v1/stores` | List active stores visible to the caller |
+| POST | `/api/v1/stores` | Create store (platform admin) |
+| GET | `/api/v1/stores/{store_id}` | Read assigned store |
+| PATCH | `/api/v1/stores/{store_id}` | Update store with stores.manage |
+| GET | `/api/v1/stores/{store_id}/settings` | Read store settings |
+| PUT | `/api/v1/stores/{store_id}/settings/{key}` | Upsert a setting with settings.manage |
+| GET | `/api/v1/audit-logs` | Paginated audit events, restricted to assigned stores |
+| GET | `/api/v1/stores/{store_id}/products` | Search products and variants |
+| GET | `/api/v1/stores/{store_id}/inventory` | Read stock and available quantities |
+| GET | `/api/v1/stores/{store_id}/inventory/movements` | Read stock movement history |
+| GET | `/api/v1/stores/{store_id}/orders` | List orders |
+| GET | `/api/v1/stores/{store_id}/orders/{order_id}` | Read order and item snapshots |
+| GET | `/api/v1/stores/{store_id}/customers` | Search customers |
 
 Store-specific endpoints enforce both permission and store assignment in the backend. Unauthorized store IDs return 404 to avoid disclosing other stores. Store records are deactivated rather than hard-deleted so historical references remain intact.
 
@@ -169,12 +178,12 @@ docker compose exec -T api python -m alembic current
 docker compose exec -T api python -m alembic check
 ~~~
 
-Expected final revision: 4c2f9a81d6b3. Stop if any command fails; do not reset the database or remove Docker volumes.
+Expected final revision: 6a3d8f21c5b7. Stop if any command fails; do not reset the database or remove Docker volumes.
 
 ## Current implementation boundaries
 
 - Salla OAuth authorization, callback, token refresh, and webhook ingestion are not yet implemented.
-- Product, inventory, order, and customer synchronization endpoints are not yet implemented.
+- Product, inventory, order, and customer synchronization with Salla is not yet implemented; the local read APIs and data schema are in place.
 - Rate limiting, password recovery/change, and session/device management remain follow-up security work.
 - Do not expose encrypted OAuth credentials or raw access/refresh tokens through API response schemas or logs.
 - Do not run GitHub Actions/CI; VPS pull-and-test is the agreed validation workflow.
