@@ -17,7 +17,7 @@ from app.services.auth_tokens import (
     decode_access_token,
     hash_refresh_token,
 )
-from app.services.passwords import verify_password
+from app.services.passwords import DUMMY_PASSWORD_HASH, verify_password
 
 router = APIRouter(prefix="/auth", tags=["staff authentication"])
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -132,9 +132,11 @@ def login(
 ) -> TokenResponse:
     email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
-    if user is None or not user.is_active or not verify_password(
-        payload.password, user.password_hash
-    ):
+    if user is None:
+        verify_password(payload.password, DUMMY_PASSWORD_HASH)
+        raise _unauthorized()
+    password_valid = verify_password(payload.password, user.password_hash)
+    if not password_valid or not user.is_active:
         raise _unauthorized()
 
     try:
