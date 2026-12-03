@@ -11,7 +11,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -39,6 +39,10 @@ def _merchant_id(payload: dict) -> str:
 
 
 def _store_and_connection(db: Session, merchant_id: str) -> tuple[Store, StoreConnection]:
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext(:merchant_id))"),
+        {"merchant_id": merchant_id},
+    )
     store = db.scalar(select(Store).where(Store.salla_store_id == merchant_id).with_for_update())
     if store is None:
         store = Store(
@@ -110,6 +114,9 @@ def _sync_store_profile(store_id: UUID) -> None:
             return
         name = merchant.get("name")
         domain = merchant.get("domain")
+        merchant_id = merchant.get("id")
+        if merchant_id is None or str(merchant_id) != store.salla_store_id:
+            return
         if isinstance(name, str) and name.strip():
             store.name = name.strip()[:200]
         if isinstance(domain, str) and domain.strip():
@@ -131,9 +138,16 @@ async def receive_salla_webhook(
     if strategy.lower() != "signature":
         raise HTTPException(status_code=401, detail="Unsupported Salla webhook security strategy")
 
-    raw_body = await request.body()
-    if not raw_body or len(raw_body) > MAX_WEBHOOK_BYTES:
-        raise HTTPException(status_code=413, detail="Webhook body is empty or too large")
+    chunks: list[bytes] = []
+    body_size = 0
+    async for chunk in request.stream():
+        body_size += len(chunk)
+        if body_size > MAX_WEBHOOK_BYTES:
+            raise HTTPException(status_code=413, detail="Webhook body is too large")
+        chunks.append(chunk)
+    raw_body = b"".join(chunks)
+    if not raw_body:
+        raise HTTPException(status_code=400, detail="Webhook body is empty")
     signature = request.headers.get("x-salla-signature", "")
     if not verify_salla_signature(
         raw_body, signature, secret.get_secret_value()
