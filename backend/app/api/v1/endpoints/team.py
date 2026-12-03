@@ -5,7 +5,7 @@ references and audit records. Store access is always explicitly assigned.
 """
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -27,7 +27,7 @@ from app.schemas.staff import (
     StoreAssignment,
 )
 from app.services.passwords import hash_password
-from app.services.authorization import require_permission
+from app.services.authorization import has_permission, require_permission, require_store_access
 
 router = APIRouter(prefix="/team", tags=["staff management"])
 
@@ -63,11 +63,24 @@ def _audit(
 
 @router.get("", response_model=list[StaffOut])
 def list_staff(
+    store_id: UUID | None = None,
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[User]:
     _require_team_read(db, actor)
-    return list(db.scalars(select(User).order_by(User.email)).all())
+    statement = select(User)
+    if not has_permission(db, user=actor, permission_key="team.manage"):
+        if store_id is None:
+            raise HTTPException(status_code=422, detail="store_id is required for store-scoped team access")
+        require_store_access(db, user=actor, store_id=store_id)
+        statement = statement.join(
+            UserStoreAccess, UserStoreAccess.user_id == User.id
+        ).where(UserStoreAccess.store_id == store_id)
+    elif store_id is not None:
+        statement = statement.join(
+            UserStoreAccess, UserStoreAccess.user_id == User.id
+        ).where(UserStoreAccess.store_id == store_id)
+    return list(db.scalars(statement.order_by(User.email)).unique().all())
 
 
 @router.post("", response_model=StaffOut, status_code=status.HTTP_201_CREATED)
@@ -251,7 +264,7 @@ def get_staff_access(
     actor: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    _require_team_read(db, actor)
+    _require_team_manage(db, actor)
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="Staff member not found")
