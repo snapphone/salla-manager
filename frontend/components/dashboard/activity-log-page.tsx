@@ -79,7 +79,7 @@ export function ActivityLogPage() {
       </CardContent></Card>
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       <Card><CardContent className="pt-5">
-        {loading || storesLoading ? <div className="py-12 text-center text-sm text-slate-400">Loading activity…</div> :
+        {error ? <div className="py-10 text-center text-sm text-slate-500">Activity records could not be loaded.</div> : loading || storesLoading ? <div className="py-12 text-center text-sm text-slate-400">Loading activity…</div> :
           rows.length === 0 ? <EmptyState icon={Activity} title="No activity records found" description="Recorded actions for the selected store will appear here." /> :
           <div className="space-y-0 divide-y divide-slate-100">
             {rows.map((row) => <div key={row.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
