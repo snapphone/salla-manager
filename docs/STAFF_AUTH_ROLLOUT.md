@@ -233,7 +233,7 @@ Keep the existing OAUTH_ENCRYPTION_KEY configured. All Salla access and refresh 
 Configure the Salla Partner App:
 
 1. Select Easy Mode OAuth.
-2. Include `offline_access`, `products.read`, `orders.read`, and `customers.read` scopes so refresh and the initial data sync can operate.
+2. Include `offline_access`, `products.read`, and `orders.read` scopes. `customers.read` is optional; customer-list sync is skipped with a warning when that scope is not granted.
 3. Set the App webhook URL to https://salla.snapphoneksa.com/api/v1/webhooks/salla.
 4. Set the webhook security strategy to Signature (not Token and never None).
 5. Copy the current signing secret from the Partners Portal into SALLA_WEBHOOK_SECRET on the VPS.
