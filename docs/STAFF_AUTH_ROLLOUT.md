@@ -1,6 +1,6 @@
 # Staff authentication rollout
 
-This branch adds the first staff-authentication implementation. It is not enabled for use until the API image is rebuilt, the JWT secret is configured, and the refresh-session migration is applied.
+The dev branch now contains staff authentication, staff/RBAC administration, store management, store settings, and store-scoped audit-log APIs. It is not enabled for use until the API image is rebuilt, the JWT secret is configured, and the pending migrations are applied.
 
 ## Security model
 
@@ -52,7 +52,7 @@ Optional settings and defaults:
 
 ## One-time database migration
 
-The migration creates only `refresh_sessions`; it does not alter or delete existing user, store, currency, OAuth, or audit data.
+The migration chain creates `refresh_sessions` and adds `created_at` to `audit_logs`. It does not delete or reset existing user, store, currency, OAuth, or audit data.
 
 Before applying it, create and verify a fresh PostgreSQL backup using the established backup procedure. Then, after the new image is built and the API container is running the new code:
 
@@ -64,7 +64,7 @@ docker compose exec -T api python -m alembic current
 docker compose exec -T api python -m alembic check
 ```
 
-Expected current revision: `9b8c2d41a7f0`. Do not run the migration if the reported starting revision is not the expected Phase 2 head `f6367e9b5608`; stop and inspect the migration history first.
+Expected starting revision: `f6367e9b5608`. Expected final revision after upgrade: `4c2f9a81d6b3`. If the starting revision differs, stop and inspect the migration history before applying anything. The upgrade is additive.
 
 ## Create the first Super Admin
 
@@ -102,3 +102,79 @@ The frontend must send cookies for refresh/logout requests (`credentials: "inclu
 - Confirm Super Admin creation is one-time and does not grant platform-admin status to ordinary Admin role users.
 
 Do not deploy this branch until these checks pass. Rate limiting, password reset/change flows, session/device management UI, and full RBAC-protected business endpoints remain follow-up work.
+
+
+## Store, team, and audit APIs
+
+All routes below require a staff Bearer access token except the existing service API-key routes. Platform-admin-only team administration is deliberately separated from store-scoped staff operations.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | \`/api/v1/team\` | List staff (platform admin) |
+| POST | \`/api/v1/team\` | Create staff (platform admin) |
+| PATCH | \`/api/v1/team/{user_id}\` | Update staff profile or active status |
+| POST | \`/api/v1/team/{user_id}/password\` | Reset staff password and revoke refresh sessions |
+| GET | \`/api/v1/team/roles\` | List roles |
+| PUT | \`/api/v1/team/{user_id}/roles\` | Assign role |
+| DELETE | \`/api/v1/team/{user_id}/roles/{role_id}\` | Revoke role |
+| PUT | \`/api/v1/team/{user_id}/stores\` | Grant store access |
+| DELETE | \`/api/v1/team/{user_id}/stores/{store_id}\` | Revoke store access |
+| GET | \`/api/v1/team/{user_id}/access\` | Inspect role and store assignments |
+| GET | \`/api/v1/team/roles/{role_id}/permissions\` | List role permissions |
+| PUT | \`/api/v1/team/roles/{role_id}/permissions\` | Replace role permissions |
+| GET | \`/api/v1/stores\` | List active stores visible to the caller |
+| POST | \`/api/v1/stores\` | Create store (platform admin) |
+| GET | \`/api/v1/stores/{store_id}\` | Read assigned store |
+| PATCH | \`/api/v1/stores/{store_id}\` | Update store with stores.manage |
+| GET | \`/api/v1/stores/{store_id}/settings\` | Read store settings |
+| PUT | \`/api/v1/stores/{store_id}/settings/{key}\` | Upsert a setting with settings.manage |
+| GET | \`/api/v1/audit-logs\` | Paginated audit events, restricted to assigned stores |
+
+Store-specific endpoints enforce both permission and store assignment in the backend. Unauthorized store IDs return 404 to avoid disclosing other stores. Store records are deactivated rather than hard-deleted so historical references remain intact.
+
+## VPS validation after pulling dev
+
+No CI workflow is used for this project. The maintainer pulls dev and runs validation on the VPS. Do not run these steps against production until the normal backup is created and verified.
+
+~~~bash
+cd /docker_apps/salla-manager || exit 1
+git switch dev
+git pull --ff-only origin dev
+git status --short --branch
+docker compose build api
+~~~
+
+After reviewing the build output, recreate only the API service:
+
+~~~bash
+docker compose up -d --no-deps api
+docker compose ps api postgres
+docker compose logs --tail=100 api
+~~~
+
+Run code and schema checks inside the API container:
+
+~~~bash
+docker compose exec -T api python -m compileall -q app
+docker compose exec -T api python -m pytest -q
+docker compose exec -T api python -m alembic heads
+docker compose exec -T api python -m alembic current
+~~~
+
+Before migration, verify the current revision is f6367e9b5608, make and validate a fresh PostgreSQL backup, then apply the additive migrations:
+
+~~~bash
+docker compose exec -T api python -m alembic upgrade head
+docker compose exec -T api python -m alembic current
+docker compose exec -T api python -m alembic check
+~~~
+
+Expected final revision: 4c2f9a81d6b3. Stop if any command fails; do not reset the database or remove Docker volumes.
+
+## Current implementation boundaries
+
+- Salla OAuth authorization, callback, token refresh, and webhook ingestion are not yet implemented.
+- Product, inventory, order, and customer synchronization endpoints are not yet implemented.
+- Rate limiting, password recovery/change, and session/device management remain follow-up security work.
+- Do not expose encrypted OAuth credentials or raw access/refresh tokens through API response schemas or logs.
+- Do not run GitHub Actions/CI; VPS pull-and-test is the agreed validation workflow.
