@@ -302,7 +302,7 @@ async def receive_salla_webhook(
             granted_scopes = {str(item) for item in scope}
         else:
             granted_scopes = set()
-        required_scopes = {"offline_access", "products.read", "orders.read", "customers.read"}
+        required_scopes = {"offline_access", "products.read", "orders.read"}
         missing_scopes = required_scopes - granted_scopes
         if missing_scopes:
             raise HTTPException(
