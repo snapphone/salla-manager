@@ -16,6 +16,7 @@ def test_expected_phase_two_routes_are_registered() -> None:
         "/api/v1/audit-logs",
         "/api/v1/stores/{store_id}/products",
         "/api/v1/stores/{store_id}/inventory",
+        "/api/v1/stores/{store_id}/inventory/{variant_id}/adjustments",
         "/api/v1/stores/{store_id}/orders",
         "/api/v1/stores/{store_id}/customers",
         "/api/v1/webhooks/salla",
