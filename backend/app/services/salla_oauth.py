@@ -81,7 +81,10 @@ def _expiry_from_payload(payload: dict, now: datetime) -> datetime:
     expires = payload.get("expires")
     if isinstance(expires, (int, float)):
         # Salla documents expires as a Unix timestamp.
-        return datetime.fromtimestamp(expires, tz=timezone.utc)
+        try:
+            return datetime.fromtimestamp(expires, tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            raise HTTPException(status_code=502, detail="Salla OAuth returned invalid token expiry") from None
     expires_in = payload.get("expires_in")
     if isinstance(expires_in, (int, float)) and expires_in > 0:
         return now + timedelta(seconds=expires_in)
@@ -89,11 +92,37 @@ def _expiry_from_payload(payload: dict, now: datetime) -> datetime:
 
 
 def refresh_salla_connection(db: Session, *, connection_id: UUID) -> str:
-    """Return a usable access token, serializing refresh to prevent token reuse.
+    """Return a usable access token, serializing only the refresh path.
 
-    Salla refresh tokens are single-use. The connection row lock is held across
-    the refresh request so concurrent workers cannot submit the same token.
+    Salla refresh tokens are single-use. A connection row lock is acquired only
+    when expiry is near, then expiry is rechecked after acquiring the lock so
+    concurrent workers reuse the newly rotated access token.
     """
+    connection = db.get(StoreConnection, connection_id)
+    if connection is None:
+        raise HTTPException(status_code=404, detail="Store connection not found")
+    credential = db.scalar(
+        select(OAuthCredential).where(OAuthCredential.connection_id == connection_id)
+    )
+    if credential is None:
+        raise HTTPException(status_code=409, detail="Store connection has no OAuth credentials")
+
+    now = datetime.now(timezone.utc)
+
+    def _expiry(value: datetime | None) -> datetime | None:
+        if value is not None and value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value
+
+    expiry = _expiry(credential.access_token_expires_at)
+    if expiry is not None and expiry > now + timedelta(minutes=2):
+        return decrypt_token(
+            credential.encrypted_access_token,
+            connection_id=connection_id,
+            token_type="access",
+            key_version=credential.encryption_key_version,
+        )
+
     connection = db.scalar(
         select(StoreConnection).where(StoreConnection.id == connection_id).with_for_update()
     )
@@ -106,11 +135,11 @@ def refresh_salla_connection(db: Session, *, connection_id: UUID) -> str:
     )
     if credential is None:
         raise HTTPException(status_code=409, detail="Store connection has no OAuth credentials")
+    if connection.status != "connected":
+        raise HTTPException(status_code=409, detail="Store connection requires reauthorization")
 
     now = datetime.now(timezone.utc)
-    expiry = credential.access_token_expires_at
-    if expiry is not None and expiry.tzinfo is None:
-        expiry = expiry.replace(tzinfo=timezone.utc)
+    expiry = _expiry(credential.access_token_expires_at)
     if expiry is not None and expiry > now + timedelta(minutes=2):
         return decrypt_token(
             credential.encrypted_access_token,
@@ -121,6 +150,7 @@ def refresh_salla_connection(db: Session, *, connection_id: UUID) -> str:
 
     if not credential.encrypted_refresh_token:
         connection.status = "reauthorization_required"
+        db.delete(credential)
         db.commit()
         raise HTTPException(status_code=409, detail="Store must be reauthorized")
 
