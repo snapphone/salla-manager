@@ -52,3 +52,21 @@ class StaffPasswordReset(BaseModel):
 
 class RolePermissionsUpdate(BaseModel):
     permission_ids: list[UUID] = Field(max_length=200)
+
+
+class RoleCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class RoleUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=80)
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class PermissionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    key: str
+    description: str | None
