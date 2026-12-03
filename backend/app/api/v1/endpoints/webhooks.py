@@ -312,6 +312,7 @@ async def receive_salla_webhook(
         if not isinstance(expires, (int, float)) or expires <= 0:
             raise HTTPException(status_code=422, detail="Authorization event expiry is invalid")
         expires_at = datetime.fromtimestamp(expires, tz=timezone.utc)
+        connection.granted_scopes = sorted(granted_scopes)
         save_salla_tokens(
             db,
             connection_id=connection.id,
