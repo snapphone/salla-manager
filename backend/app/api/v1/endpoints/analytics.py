@@ -17,7 +17,7 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 @router.get("/summary")
 def analytics_summary(
-    store_id: UUID | None = None,
+    store_ids: list[UUID] = Query(default=[]),
     from_date: date | None = None,
     to_date: date | None = None,
     user: User = Depends(get_current_user),
@@ -29,13 +29,20 @@ def analytics_summary(
     if start_date > end_date:
         raise HTTPException(status_code=422, detail="from_date must be on or before to_date")
 
-    if store_id is not None:
-        require_store_permission(db, user=user, store_id=store_id, permission_key="analytics.read")
-        store = db.get(Store, store_id)
-        if store is None or not store.is_active:
-            raise HTTPException(status_code=404, detail="Store not found")
-        store_ids = [store_id]
-        scope = "store"
+    if store_ids:
+        if len(store_ids) > 50 or len(set(store_ids)) != len(store_ids):
+            raise HTTPException(status_code=422, detail="Select up to 50 unique stores")
+        for selected_store_id in store_ids:
+            require_store_permission(
+                db,
+                user=user,
+                store_id=selected_store_id,
+                permission_key="analytics.read",
+            )
+            store = db.get(Store, selected_store_id)
+            if store is None or not store.is_active:
+                raise HTTPException(status_code=404, detail="Store not found")
+        scope = "store" if len(store_ids) == 1 else "selected_stores"
     else:
         store_statement = select(Store.id).where(Store.is_active.is_(True))
         if not user.is_platform_admin:
