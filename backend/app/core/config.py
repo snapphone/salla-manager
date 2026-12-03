@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Salla Manager API"
     app_env: str = "development"
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"])
 
     api_key: SecretStr = Field(repr=False)
     database_url: str = Field(repr=False)
