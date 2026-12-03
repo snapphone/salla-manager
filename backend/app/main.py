@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.v1.endpoints.auth import router as auth_router
 from app.core.config import settings
 from app.core.database import engine
 
@@ -14,8 +15,11 @@ app = FastAPI(
     version="1.0.0",
 )
 
+app.include_router(auth_router, prefix="/api/v1")
+
 
 def verify_api_key(x_api_key: str = Header(...)) -> bool:
+    """Separate service-to-service authentication for trusted integrations."""
     expected_key = settings.api_key.get_secret_value()
     if not secrets.compare_digest(x_api_key, expected_key):
         raise HTTPException(status_code=401, detail="Invalid API key")
