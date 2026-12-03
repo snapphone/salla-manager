@@ -60,8 +60,8 @@ def create_store(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Store:
-    if not user.is_platform_admin:
-        raise HTTPException(status_code=403, detail="Platform administrator access required")
+    from app.services.authorization import require_permission
+    require_permission(db, user=user, permission_key="stores.manage")
     store = Store(
         name=payload.name.strip(),
         salla_store_id=payload.salla_store_id.strip() if payload.salla_store_id else None,
@@ -72,6 +72,8 @@ def create_store(
     db.add(store)
     try:
         db.flush()
+        if not user.is_platform_admin:
+            db.add(UserStoreAccess(user_id=user.id, store_id=store.id))
         _audit(db, actor=user, request=request, store_id=store.id,
                action="stores.created", details={"name": store.name})
         db.commit()
