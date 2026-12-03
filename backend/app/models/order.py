@@ -13,7 +13,7 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         UniqueConstraint("store_id", "salla_order_id", name="uq_orders_store_salla_id"),
         UniqueConstraint("store_id", "id", name="uq_orders_store_id_id"),
-        ForeignKeyConstraint(["store_id", "customer_id"], ["customers.store_id", "customers.id"], ondelete="SET NULL", name="fk_orders_store_customer"),
+        ForeignKeyConstraint(["store_id", "customer_id"], ["customers.store_id", "customers.id"], ondelete="RESTRICT", name="fk_orders_store_customer"),
     )
     store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), nullable=False, index=True)
     salla_order_id: Mapped[str] = mapped_column(String(100), nullable=False)
