@@ -158,26 +158,38 @@ def refresh_salla_connection(db: Session, *, connection_id: UUID) -> str:
         error = payload.get("error") if isinstance(payload, dict) else None
         if error == "invalid_grant":
             connection.status = "reauthorization_required"
+            db.delete(credential)
             db.commit()
             raise HTTPException(status_code=409, detail="Salla refresh token is no longer valid")
         db.rollback()
         raise HTTPException(status_code=502, detail="Salla rejected the token refresh")
 
-    payload = _token_payload(response)
+    try:
+        payload = _token_payload(response)
+    except HTTPException:
+        connection.status = "reauthorization_required"
+        db.delete(credential)
+        db.commit()
+        raise
     access_token = payload.get("access_token")
     rotated_refresh_token = payload.get("refresh_token")
     if not isinstance(access_token, str) or not access_token:
-        db.rollback()
+        connection.status = "reauthorization_required"
+        db.delete(credential)
+        db.commit()
         raise HTTPException(status_code=502, detail="Salla OAuth response omitted access token")
     if not isinstance(rotated_refresh_token, str) or not rotated_refresh_token:
         # The previous token is single-use and may already be invalid.
         connection.status = "reauthorization_required"
+        db.delete(credential)
         db.commit()
         raise HTTPException(status_code=502, detail="Salla OAuth response omitted rotated refresh token")
 
     expires_at = _expiry_from_payload(payload, now)
     if expires_at <= now:
-        db.rollback()
+        connection.status = "reauthorization_required"
+        db.delete(credential)
+        db.commit()
         raise HTTPException(status_code=502, detail="Salla OAuth returned an expired access token")
 
     version = credential.encryption_key_version
