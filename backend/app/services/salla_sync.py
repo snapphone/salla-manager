@@ -330,8 +330,10 @@ def _upsert_customer(db: Session, store_id, raw: dict) -> Customer | None:
     else:
         if isinstance(full_name, str) and full_name.strip():
             customer.name = full_name.strip()[:300]
-        customer.email = email[:320] if email else None
-        customer.mobile = mobile
+        if "email" in raw:
+            customer.email = email[:320] if email else None
+        if "mobile" in raw:
+            customer.mobile = mobile
     return customer
 
 
