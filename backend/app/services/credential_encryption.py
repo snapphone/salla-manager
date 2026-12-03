@@ -6,6 +6,7 @@ a new key version and an explicit re-encryption procedure.
 """
 import base64
 import binascii
+import os
 import uuid
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -48,7 +49,7 @@ def encrypt_token(
 ) -> bytes:
     if not plaintext:
         raise ValueError("OAuth token cannot be empty")
-    nonce = __import__("os").urandom(NONCE_BYTES)
+    nonce = os.urandom(NONCE_BYTES)
     ciphertext = AESGCM(_key()).encrypt(
         nonce,
         plaintext.encode("utf-8"),
