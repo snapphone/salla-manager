@@ -11,7 +11,8 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, encoded_hash: str) -> bool:
+    # A malformed or legacy hash must never turn a login attempt into a 500.
     try:
-        return _password_hash.verify(password, encoded_hash)
-    except (TypeError, ValueError):
+        return bool(_password_hash.verify(password, encoded_hash))
+    except Exception:
         return False
