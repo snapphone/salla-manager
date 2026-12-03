@@ -39,4 +39,4 @@ Do not use a wildcard origin with credentialed cookies. Keep the dashboard and A
 
 Implemented: staff login/session refresh, protected responsive navigation, store portfolio and connection status, product/inventory/order/customer tables, store sync queue actions, staff creation/role/store assignment, audit activity, and store settings JSON editor.
 
-Analytics remains intentionally empty until verified reporting endpoints are implemented. The sync action queues work; the separate backend worker must be running to process queued jobs.
+Analytics remains intentionally empty until verified reporting endpoints are implemented. The sync action queues work; the dedicated Compose worker service must be running to process queued jobs.
