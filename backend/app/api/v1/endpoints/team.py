@@ -14,6 +14,9 @@ from app.api.v1.endpoints.auth import get_current_user
 from app.core.database import get_db
 from app.models import AuditLog, Permission, RefreshSession, Role, RolePermission, Store, User, UserRole, UserStoreAccess
 from app.schemas.staff import (
+    PermissionOut,
+    RoleCreate,
+    RoleUpdate,
     RoleAssignment,
     RoleOut,
     RolePermissionsUpdate,
@@ -314,3 +317,70 @@ def replace_role_permissions(
            details={"permission_ids": sorted(str(item) for item in permission_ids)})
     db.commit()
     return {"role_id": str(role_id), "permission_count": len(permissions)}
+
+
+
+@router.get("/permissions", response_model=list[PermissionOut])
+def list_permissions(
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[Permission]:
+    _require_platform_admin(actor)
+    return list(db.scalars(select(Permission).order_by(Permission.key)).all())
+
+
+@router.post("/roles", response_model=RoleOut, status_code=status.HTTP_201_CREATED)
+def create_custom_role(
+    payload: RoleCreate,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Role:
+    _require_platform_admin(actor)
+    role = Role(
+        name=payload.name.strip(),
+        description=payload.description.strip() if payload.description else None,
+        is_system=False,
+    )
+    db.add(role)
+    try:
+        db.flush()
+        _audit(db, actor=actor, request=request, action="team.role_created",
+               resource_type="role", resource_id=role.id,
+               details={"name": role.name})
+        db.commit()
+        db.refresh(role)
+        return role
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Role name already exists") from None
+
+
+@router.patch("/roles/{role_id}", response_model=RoleOut)
+def update_custom_role(
+    role_id: UUID,
+    payload: RoleUpdate,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Role:
+    _require_platform_admin(actor)
+    role = db.get(Role, role_id)
+    if role is None:
+        raise HTTPException(status_code=404, detail="Role not found")
+    if role.is_system and payload.name is not None and payload.name != role.name:
+        raise HTTPException(status_code=400, detail="Built-in role names cannot be changed")
+    changes = payload.model_dump(exclude_unset=True)
+    for key, value in changes.items():
+        if value is not None:
+            setattr(role, key, value.strip() if isinstance(value, str) else value)
+    _audit(db, actor=actor, request=request, action="team.role_updated",
+           resource_type="role", resource_id=role.id,
+           details={"changed_fields": sorted(changes)})
+    try:
+        db.commit()
+        db.refresh(role)
+        return role
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Role name already exists") from None
