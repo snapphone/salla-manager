@@ -1,16 +1,5 @@
-import { Settings } from "lucide-react";
-import { EmptyState } from "@/components/dashboard/empty-state";
-import { PageHeading } from "@/components/dashboard/page-heading";
+import { StoreSettingsPage } from "@/components/dashboard/store-settings-page";
 
 export default function SettingsPage() {
-  return (
-    <>
-      <PageHeading eyebrow="Administration" title="Settings" description="Configure platform preferences and store-specific settings." />
-      <EmptyState
-        icon={Settings}
-        title="Settings interface is next"
-        description="Store settings APIs are available. The dashboard settings interface will be added with validation and permission-aware controls."
-      />
-    </>
-  );
+  return <StoreSettingsPage />;
 }
