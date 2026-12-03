@@ -3,5 +3,6 @@ uvicorn[standard]
 sqlalchemy
 psycopg[binary]
 pydantic-settings
+alembic>=1.13,<2.0
 httpx
 cryptography
