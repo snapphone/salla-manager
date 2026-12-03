@@ -104,6 +104,8 @@ def refresh_salla_connection(db: Session, *, connection_id: UUID) -> str:
     credential = db.scalar(
         select(OAuthCredential).where(OAuthCredential.connection_id == connection_id)
     )
+    if connection.status != "connected":
+        raise HTTPException(status_code=409, detail="Store connection is not active")
     if credential is None:
         raise HTTPException(status_code=409, detail="Store connection has no OAuth credentials")
 
