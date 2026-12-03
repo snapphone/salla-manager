@@ -60,6 +60,9 @@ def _pages(db: Session, job: SyncJob, path: str):
 
 
 def _connection_id(db: Session, store_id):
+    store = db.get(Store, store_id)
+    if store is None or not store.is_active:
+        raise ValueError("Store is inactive or no longer exists")
     connection = db.scalar(
         select(StoreConnection).where(
             StoreConnection.store_id == store_id,
