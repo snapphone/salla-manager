@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import SessionLocal, get_db
 from app.models import (
-    AuditLog, OAuthCredential, Store, StoreConnection, WebhookEvent,
+    AuditLog, OAuthCredential, Store, StoreConnection, SyncJob, WebhookEvent,
 )
 from app.services.credential_encryption import decrypt_token
 from app.services.salla_oauth import save_salla_tokens
@@ -75,6 +75,56 @@ def _store_and_connection(db: Session, merchant_id: str) -> tuple[Store, StoreCo
         db.add(connection)
         db.flush()
     return store, connection
+
+
+def _safe_event_payload(event_name: str, merchant_id: str, event_data: object) -> dict:
+    """Persist only event identifiers and non-sensitive control metadata."""
+    safe_data: dict = {}
+    if isinstance(event_data, dict):
+        for key in ("id", "order_id", "product_id", "customer_id", "sku_id", "scope", "expires", "type"):
+            value = event_data.get(key)
+            if (isinstance(value, (int, float, bool)) and not isinstance(value, str)) or (
+                isinstance(value, str) and len(value) <= 256
+            ):
+                safe_data[key] = value
+        status = event_data.get("status")
+        if isinstance(status, dict) and isinstance(status.get("slug"), str):
+            safe_data["status"] = status["slug"][:100]
+        elif isinstance(status, str):
+            safe_data["status"] = status[:100]
+    return {"event": event_name, "merchant": merchant_id, "data": safe_data}
+
+
+def _queue_sync_job(db: Session, store_id: UUID, job_type: str) -> None:
+    active_types = ("all", job_type) if job_type != "all" else ("all",)
+    active = db.scalar(select(SyncJob).where(
+        SyncJob.store_id == store_id,
+        SyncJob.job_type.in_(active_types),
+        SyncJob.status.in_(("queued", "running")),
+    ).with_for_update())
+    if active is not None:
+        return
+    db.add(SyncJob(
+        store_id=store_id,
+        job_type=job_type,
+        status="queued",
+        max_attempts=5,
+        records_processed=0,
+        cursor={},
+        scheduled_at=datetime.now(timezone.utc),
+    ))
+
+
+def _event_sync_type(event_name: str) -> str | None:
+    if event_name.startswith("order."):
+        return "orders"
+    if event_name == "product.quantity.low":
+        return "inventory"
+    if event_name.startswith("product."):
+        return "products"
+    if event_name.startswith("customer."):
+        return "customers"
+    return None
 
 
 def _sync_store_profile(store_id: UUID) -> None:
@@ -177,13 +227,8 @@ async def receive_salla_webhook(
     merchant_id = _merchant_id(payload)
     event_key = hashlib.sha256(raw_body).hexdigest()
 
-    sanitized = dict(payload)
     event_data = payload.get("data")
-    if isinstance(event_data, dict):
-        sanitized_data = dict(event_data)
-        sanitized_data.pop("access_token", None)
-        sanitized_data.pop("refresh_token", None)
-        sanitized["data"] = sanitized_data
+    sanitized = _safe_event_payload(event_name, merchant_id, event_data)
 
     event = WebhookEvent(
         merchant_id=merchant_id,
@@ -201,23 +246,22 @@ async def receive_salla_webhook(
 
     store = None
     connection = None
-    if event_name.startswith("app."):
-        _lock_merchant(db, merchant_id)
-        if event_name in {"app.store.authorize", "app.installed"}:
-            store, connection = _store_and_connection(db, merchant_id)
-        else:
-            store = db.scalar(
-                select(Store).where(Store.salla_store_id == merchant_id).with_for_update()
-            )
-            if store is not None:
-                connection = db.scalar(
-                    select(StoreConnection).where(
-                        StoreConnection.store_id == store.id,
-                        StoreConnection.provider == "salla",
-                    ).with_for_update()
-                )
+    _lock_merchant(db, merchant_id)
+    if event_name in {"app.store.authorize", "app.installed"}:
+        store, connection = _store_and_connection(db, merchant_id)
+    else:
+        store = db.scalar(
+            select(Store).where(Store.salla_store_id == merchant_id).with_for_update()
+        )
         if store is not None:
-            event.store_id = store.id
+            connection = db.scalar(
+                select(StoreConnection).where(
+                    StoreConnection.store_id == store.id,
+                    StoreConnection.provider == "salla",
+                ).with_for_update()
+            )
+    if store is not None:
+        event.store_id = store.id
 
     if event_name == "app.installed" and store is not None:
         event.status = "processed"
@@ -263,6 +307,7 @@ async def receive_salla_webhook(
             resource_id=str(connection.id),
             details={"provider": "salla", "scope": str(scope)},
         ))
+        _queue_sync_job(db, store.id, "all")
         background_tasks.add_task(_sync_store_profile, store.id)
 
     elif event_name == "app.uninstalled":
@@ -283,6 +328,13 @@ async def receive_salla_webhook(
                     resource_id=str(connection.id),
                     details={"provider": "salla"},
                 ))
+            event.status = "processed"
+            event.processed_at = datetime.now(timezone.utc)
+
+    elif store is not None and connection is not None and connection.status == "connected":
+        sync_type = _event_sync_type(event_name)
+        if sync_type is not None:
+            _queue_sync_job(db, store.id, sync_type)
             event.status = "processed"
             event.processed_at = datetime.now(timezone.utc)
 
