@@ -14,6 +14,7 @@ from app.api.v1.endpoints.webhooks import router as webhooks_router
 from app.api.v1.endpoints.sync import router as sync_router
 from app.api.v1.endpoints.analytics import router as analytics_router
 from app.api.v1.endpoints.inventory import router as inventory_router
+from app.api.v1.endpoints.products import router as products_router
 from app.core.config import settings
 from app.core.database import engine
 
@@ -33,6 +34,7 @@ app.include_router(webhooks_router, prefix="/api/v1")
 app.include_router(sync_router, prefix="/api/v1")
 app.include_router(analytics_router, prefix="/api/v1")
 app.include_router(inventory_router, prefix="/api/v1")
+app.include_router(products_router, prefix="/api/v1")
 
 app.add_middleware(
     CORSMiddleware,
