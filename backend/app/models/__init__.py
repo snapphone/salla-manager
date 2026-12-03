@@ -18,6 +18,7 @@ from app.models.inventory_movement import InventoryMovement
 from app.models.customer import Customer
 from app.models.order import Order
 from app.models.order_item import OrderItem
+from app.models.webhook_event import WebhookEvent
 
 __all__ = [
     "Base",
@@ -41,4 +42,5 @@ __all__ = [
     "Customer",
     "Order",
     "OrderItem",
+    "WebhookEvent",
 ]
