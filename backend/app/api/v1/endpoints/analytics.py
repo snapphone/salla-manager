@@ -43,7 +43,7 @@ def analytics_summary(
                 UserStoreAccess, UserStoreAccess.store_id == Store.id
             ).where(UserStoreAccess.user_id == user.id)
         store_ids = list(db.scalars(store_statement).all())
-        scope = "assigned_stores"
+        scope = "assigned_stores" if not user.is_platform_admin else "all_stores"
 
     start_at = datetime.combine(start_date, time.min, tzinfo=timezone.utc)
     end_at = datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=timezone.utc)
