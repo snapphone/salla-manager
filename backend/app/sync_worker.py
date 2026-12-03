@@ -80,7 +80,10 @@ def process_one() -> bool:
                 safe_error = str(exc)[:400]
             else:
                 safe_error = f"Unexpected synchronization error ({type(exc).__name__})"
-            retry = job.attempts < job.max_attempts
+            retryable = not isinstance(exc, ValueError)
+            if isinstance(exc, HTTPException):
+                retryable = exc.status_code in {408, 425, 429, 500, 502, 503, 504}
+            retry = retryable and job.attempts < job.max_attempts
             job.status = "queued" if retry else "failed"
             job.error_message = safe_error
             job.finished_at = None if retry else datetime.now(timezone.utc)
