@@ -48,3 +48,7 @@ class StoreAssignment(BaseModel):
 
 class StaffPasswordReset(BaseModel):
     password: Password
+
+
+class RolePermissionsUpdate(BaseModel):
+    permission_ids: list[UUID] = Field(max_length=200)
