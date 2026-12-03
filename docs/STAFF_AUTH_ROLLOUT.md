@@ -1,6 +1,6 @@
 # Staff authentication rollout
 
-The dev branch now contains staff authentication, staff/RBAC administration, store management, store settings, store-scoped audit logs, and store-scoped catalog/inventory/sales data models and read APIs. It is not enabled for use until the API image is rebuilt, the JWT secret is configured, and the pending migrations are applied.
+The dev branch now contains staff authentication, staff/RBAC administration, store management, store settings, store-scoped audit logs, catalog/inventory/sales data models and read APIs, and a verified Salla Easy Mode authorization webhook. It is not enabled for use until the API image is rebuilt, the JWT secret is configured, and the pending migrations are applied.
 
 ## Security model
 
@@ -64,7 +64,7 @@ docker compose exec -T api python -m alembic current
 docker compose exec -T api python -m alembic check
 ```
 
-Expected starting revision: `f6367e9b5608`. Expected final revision after upgrade: `6a3d8f21c5b7`. If the starting revision differs, stop and inspect the migration history before applying anything. The upgrade is additive.
+Expected starting revision: `f6367e9b5608`. Expected final revision after upgrade: `3e9a7c1d5b82`. If the starting revision differs, stop and inspect the migration history before applying anything. The upgrade is additive.
 
 ## Create the first Super Admin
 
@@ -138,6 +138,7 @@ All routes below require a staff Bearer access token except the existing service
 | GET | `/api/v1/stores/{store_id}/orders` | List orders |
 | GET | `/api/v1/stores/{store_id}/orders/{order_id}` | Read order and item snapshots |
 | GET | `/api/v1/stores/{store_id}/customers` | Search customers |
+| POST | `/api/v1/webhooks/salla` | Verify Salla signature and process app authorization/uninstallation events |
 
 Store-specific endpoints enforce both permission and store assignment in the backend. Unauthorized store IDs return 404 to avoid disclosing other stores. Store records are deactivated rather than hard-deleted so historical references remain intact.
 
@@ -178,7 +179,7 @@ docker compose exec -T api python -m alembic current
 docker compose exec -T api python -m alembic check
 ~~~
 
-Expected final revision: 6a3d8f21c5b7. Stop if any command fails; do not reset the database or remove Docker volumes.
+Expected final revision: 3e9a7c1d5b82. Stop if any command fails; do not reset the database or remove Docker volumes.
 
 ## Current implementation boundaries
 
@@ -201,4 +202,31 @@ The additive data migration creates the following store-owned tables:
 Composite foreign keys enforce same-store ownership between products and variants, variants and inventory, customers and orders, orders and order items, and variants and order items/movements. The API currently exposes read endpoints for synchronized operational data. Mutations that must also be reflected back to Salla are intentionally deferred until the Salla API client and connection lifecycle are implemented.
 
 The store operations APIs are read-only for catalog, inventory, orders, and customers. No local-only stock adjustment endpoint is exposed, because that could make the dashboard disagree with Salla.
+
+
+
+## Salla OAuth Easy Mode setup
+
+Production integrations must use Salla Easy Mode. Salla's current documentation states Custom Mode is for testing and Easy Mode is required for published apps. Easy Mode delivers the app.store.authorize event to the configured webhook, including the merchant ID, access token, refresh token, scope, and absolute Unix expiry timestamp.
+
+Configure these variables in the VPS .env file (never commit values):
+
+- SALLA_WEBHOOK_SECRET: the current webhook signing secret from the Salla Partners Portal
+- SALLA_CLIENT_ID: the Salla Partner App client ID, used for refresh-token grants
+- SALLA_CLIENT_SECRET: the Salla Partner App client secret, used for refresh-token grants
+
+Keep the existing OAUTH_ENCRYPTION_KEY configured. All Salla access and refresh tokens are encrypted with AES-256-GCM before storage. Refresh is serialized with a PostgreSQL row lock because Salla refresh tokens are single-use and reuse can revoke the token chain.
+
+Configure the Salla Partner App:
+
+1. Select Easy Mode OAuth.
+2. Include the offline_access token scope so Salla issues a refresh token.
+3. Set the App webhook URL to https://salla.snapphoneksa.com/api/v1/webhooks/salla.
+4. Set the webhook security strategy to Signature (not Token and never None).
+5. Copy the current signing secret from the Partners Portal into SALLA_WEBHOOK_SECRET on the VPS.
+6. Install the app on a demo store and verify that app.store.authorize is delivered.
+
+The receiver requires X-Salla-Security-Strategy: Signature and validates X-Salla-Signature as HMAC-SHA256 over the exact raw request body using a timing-safe comparison. It rejects missing/invalid signatures, caps request bodies at 1 MiB, deduplicates by SHA-256 of the raw body, and never stores plaintext access/refresh tokens in the webhook event payload. The authorization event creates or updates the store and Salla connection, encrypts both tokens, and then fetches merchant profile details in a background task. app.uninstalled marks the connection disconnected and deletes stored credentials while preserving store and sales history.
+
+Other app/store events are recorded in webhook_events for subsequent processing; catalog/order/customer synchronization is not yet implemented. Do not subscribe to store events until their event processors are implemented.
 
