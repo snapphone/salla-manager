@@ -1,6 +1,6 @@
 import uuid
 from decimal import Decimal
-from sqlalchemy import ForeignKey, ForeignKeyConstraint, Integer, Numeric, String
+from sqlalchemy import ForeignKey, ForeignKeyConstraint, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 from app.models.mixins import UUIDPrimaryKeyMixin
@@ -9,6 +9,7 @@ from app.models.mixins import UUIDPrimaryKeyMixin
 class OrderItem(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "order_items"
     __table_args__ = (
+        UniqueConstraint("store_id", "order_id", "salla_item_id", name="uq_order_items_store_order_salla_item"),
         ForeignKeyConstraint(["store_id", "order_id"], ["orders.store_id", "orders.id"], ondelete="CASCADE", name="fk_order_items_store_order"),
         ForeignKeyConstraint(["store_id", "product_variant_id"], ["product_variants.store_id", "product_variants.id"], ondelete="RESTRICT", name="fk_order_items_store_variant"),
     )
