@@ -1,0 +1,225 @@
+"""Platform-admin staff and access management endpoints.
+
+No staff deletion endpoint is provided: deactivation preserves historical
+references and audit records. Store access is always explicitly assigned.
+"""
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.api.v1.endpoints.auth import get_current_user
+from app.core.database import get_db
+from app.models import AuditLog, Role, Store, User, UserRole, UserStoreAccess
+from app.schemas.staff import (
+    RoleAssignment,
+    RoleOut,
+    StaffCreate,
+    StaffOut,
+    StaffPasswordReset,
+    StaffUpdate,
+    StoreAssignment,
+)
+from app.services.passwords import hash_password
+
+router = APIRouter(prefix="/team", tags=["staff management"])
+
+
+def _require_platform_admin(actor: User) -> None:
+    if not actor.is_platform_admin or not actor.is_active:
+        raise HTTPException(status_code=403, detail="Platform administrator access required")
+
+
+def _audit(
+    db: Session,
+    *,
+    actor: User,
+    request: Request,
+    action: str,
+    resource_type: str,
+    resource_id: UUID,
+    details: dict,
+) -> None:
+    db.add(AuditLog(
+        actor_user_id=actor.id,
+        action=action,
+        resource_type=resource_type,
+        resource_id=str(resource_id),
+        details=details,
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent", "")[:1000] or None,
+    ))
+
+
+@router.get("", response_model=list[StaffOut])
+def list_staff(
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[User]:
+    _require_platform_admin(actor)
+    return list(db.scalars(select(User).order_by(User.email)).all())
+
+
+@router.post("", response_model=StaffOut, status_code=status.HTTP_201_CREATED)
+def create_staff(
+    payload: StaffCreate,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> User:
+    _require_platform_admin(actor)
+    email = str(payload.email).strip().lower()
+    if db.scalar(select(User.id).where(User.email == email)) is not None:
+        raise HTTPException(status_code=409, detail="Email is already registered")
+    user = User(
+        email=email,
+        full_name=payload.full_name.strip(),
+        password_hash=hash_password(payload.password),
+        is_active=payload.is_active,
+        is_platform_admin=False,
+    )
+    db.add(user)
+    try:
+        db.flush()
+        _audit(db, actor=actor, request=request, action="team.user_created",
+               resource_type="user", resource_id=user.id,
+               details={"email": email, "is_active": user.is_active})
+        db.commit()
+        db.refresh(user)
+        return user
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email is already registered") from None
+
+
+@router.patch("/{user_id}", response_model=StaffOut)
+def update_staff(
+    user_id: UUID,
+    payload: StaffUpdate,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> User:
+    _require_platform_admin(actor)
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="Staff member not found")
+    changes = payload.model_dump(exclude_unset=True)
+    if user.id == actor.id and changes.get("is_active") is False:
+        raise HTTPException(status_code=400, detail="You cannot deactivate your own account")
+    for key, value in changes.items():
+        if value is not None:
+            setattr(user, key, value.strip() if key == "full_name" else value)
+    _audit(db, actor=actor, request=request, action="team.user_updated",
+           resource_type="user", resource_id=user.id,
+           details={"changed_fields": sorted(changes)})
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.post("/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+def reset_staff_password(
+    user_id: UUID,
+    payload: StaffPasswordReset,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    _require_platform_admin(actor)
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="Staff member not found")
+    user.password_hash = hash_password(payload.password)
+    _audit(db, actor=actor, request=request, action="team.password_reset",
+           resource_type="user", resource_id=user.id, details={})
+    db.commit()
+
+
+@router.get("/roles", response_model=list[RoleOut])
+def list_roles(
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[Role]:
+    _require_platform_admin(actor)
+    return list(db.scalars(select(Role).order_by(Role.name)).all())
+
+
+@router.put("/{user_id}/roles", status_code=status.HTTP_204_NO_CONTENT)
+def assign_role(
+    user_id: UUID,
+    payload: RoleAssignment,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    _require_platform_admin(actor)
+    user, role = db.get(User, user_id), db.get(Role, payload.role_id)
+    if user is None or role is None:
+        raise HTTPException(status_code=404, detail="Staff member or role not found")
+    if db.get(UserRole, (user.id, role.id)) is None:
+        db.add(UserRole(user_id=user.id, role_id=role.id))
+        _audit(db, actor=actor, request=request, action="team.role_assigned",
+               resource_type="user", resource_id=user.id,
+               details={"role_id": str(role.id), "role_name": role.name})
+        db.commit()
+
+
+@router.delete("/{user_id}/roles/{role_id}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_role(
+    user_id: UUID,
+    role_id: UUID,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    _require_platform_admin(actor)
+    assignment = db.get(UserRole, (user_id, role_id))
+    if assignment is None:
+        raise HTTPException(status_code=404, detail="Role assignment not found")
+    db.delete(assignment)
+    _audit(db, actor=actor, request=request, action="team.role_revoked",
+           resource_type="user", resource_id=user_id,
+           details={"role_id": str(role_id)})
+    db.commit()
+
+
+@router.put("/{user_id}/stores", status_code=status.HTTP_204_NO_CONTENT)
+def assign_store(
+    user_id: UUID,
+    payload: StoreAssignment,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    _require_platform_admin(actor)
+    user, store = db.get(User, user_id), db.get(Store, payload.store_id)
+    if user is None or store is None:
+        raise HTTPException(status_code=404, detail="Staff member or store not found")
+    if db.get(UserStoreAccess, (user.id, store.id)) is None:
+        db.add(UserStoreAccess(user_id=user.id, store_id=store.id))
+        _audit(db, actor=actor, request=request, action="team.store_access_granted",
+               resource_type="user", resource_id=user.id,
+               details={"store_id": str(store.id)})
+        db.commit()
+
+
+@router.delete("/{user_id}/stores/{store_id}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_store(
+    user_id: UUID,
+    store_id: UUID,
+    request: Request,
+    actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    _require_platform_admin(actor)
+    assignment = db.get(UserStoreAccess, (user_id, store_id))
+    if assignment is None:
+        raise HTTPException(status_code=404, detail="Store assignment not found")
+    db.delete(assignment)
+    _audit(db, actor=actor, request=request, action="team.store_access_revoked",
+           resource_type="user", resource_id=user_id,
+           details={"store_id": str(store_id)})
+    db.commit()
