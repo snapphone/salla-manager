@@ -24,7 +24,7 @@ type AnalyticsResponse = {
     available_stock_units: number;
     unlimited_variants_count: number;
   };
-  revenue_by_currency: { currency_code: string; orders_count: number; total_amount: string }[];
+  order_totals_by_currency: { currency_code: string; orders_count: number; total_amount: string }[];
   orders_by_status: { status: string; orders_count: number }[];
 };
 
@@ -69,7 +69,7 @@ export default function AnalyticsPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Insights" title="Analytics" description="Verified operational metrics from synchronized records. Revenue is separated by currency; values are never combined across currencies." action={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button>} />
+      <PageHeading eyebrow="Insights" title="Analytics" description="Verified operational metrics from synchronized records. Order totals are separated by currency; values are never combined across currencies." action={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button>} />
       <Card className="mb-5"><CardContent className="grid gap-3 pt-5 md:grid-cols-[1.2fr_1fr_1fr_auto] md:items-end">
         <div><label htmlFor="analytics-store" className="mb-2 block text-xs font-semibold text-slate-600">Store scope</label>
           <Select id="analytics-store" className="w-full" value={storeId} onChange={(event) => setStoreId(event.target.value)} disabled={storesLoading}>
@@ -98,8 +98,8 @@ export default function AnalyticsPage() {
             <StatCard label="Available stock units" value={data.summary.available_stock_units.toLocaleString()} hint={data.summary.unlimited_variants_count + " unlimited variants excluded"} icon={Warehouse} />
           </div>
           <div className="mt-6 grid gap-5 xl:grid-cols-2">
-            <Card><CardHeader><CardTitle>Revenue by currency</CardTitle><p className="text-xs text-slate-500">Order totals within the selected period</p></CardHeader><CardContent>
-              {data.revenue_by_currency.length === 0 ? <p className="py-8 text-center text-sm text-slate-400">No dated orders in this period.</p> :
+            <Card><CardHeader><CardTitle>Order totals by currency</CardTitle><p className="text-xs text-slate-500">Gross totals across all order statuses in the selected period</p></CardHeader><CardContent>
+              {data.order_totals_by_currency.length === 0 ? <p className="py-8 text-center text-sm text-slate-400">No dated orders in this period.</p> :
                 <div className="space-y-3">{data.revenue_by_currency.map((item) => <div key={item.currency_code} className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
                   <div><p className="text-sm font-semibold text-slate-800">{item.currency_code}</p><p className="mt-1 text-xs text-slate-500">{item.orders_count} orders</p></div>
                   <p className="text-lg font-semibold text-slate-900">{formatCurrency(item.total_amount, item.currency_code)}</p>
