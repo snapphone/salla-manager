@@ -24,9 +24,9 @@ export default function DashboardPage() {
       />
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="Assigned stores" value={isLoading ? "…" : stores.length} hint="Active stores visible to your account" icon={Store} />
-        <StatCard label="Connected stores" value={isLoading ? "…" : connected} hint="Salla OAuth connection is active" icon={CircleCheck} />
-        <StatCard label="Needs attention" value={isLoading ? "…" : needsConnection} hint="Stores that are not currently connected" icon={WifiOff} />
+        <StatCard label="Assigned stores" value={isLoading ? "…" : error ? "—" : stores.length} hint="Active stores visible to your account" icon={Store} />
+        <StatCard label="Connected stores" value={isLoading ? "…" : error ? "—" : connected} hint="Salla OAuth connection is active" icon={CircleCheck} />
+        <StatCard label="Needs attention" value={isLoading ? "…" : error ? "—" : needsConnection} hint="Stores that are not currently connected" icon={WifiOff} />
       </div>
       <div className="mt-7 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
         <Card>
