@@ -60,7 +60,7 @@ def analytics_summary(
                 "available_stock_units": 0,
                 "unlimited_variants_count": 0,
             },
-            "revenue_by_currency": [],
+            "order_totals_by_currency": [],
             "orders_by_status": [],
         }
 
@@ -113,7 +113,7 @@ def analytics_summary(
             "available_stock_units": int(inventory_summary[0] or 0),
             "unlimited_variants_count": int(inventory_summary[1] or 0),
         },
-        "revenue_by_currency": [{
+        "order_totals_by_currency": [{
             "currency_code": row[0],
             "orders_count": int(row[1]),
             "total_amount": str(row[2]),
