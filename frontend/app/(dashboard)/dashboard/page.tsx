@@ -12,7 +12,7 @@ import { useStores } from "@/hooks/use-stores";
 export default function DashboardPage() {
   const { stores, isLoading, error, refresh } = useStores();
   const connected = stores.filter((store) => store.connected).length;
-  const needsConnection = stores.length - connected;
+  const needsConnection = stores.filter((store) => store.connected === false).length;
 
   return (
     <>
