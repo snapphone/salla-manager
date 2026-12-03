@@ -60,7 +60,6 @@ def create_store(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Store:
-    from app.services.authorization import require_permission
     require_permission(db, user=user, permission_key="stores.manage")
     store = Store(
         name=payload.name.strip(),
