@@ -55,7 +55,7 @@ class RolePermissionsUpdate(BaseModel):
 
 
 class RoleCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=80, pattern=r".*\\S.*")
+    name: str = Field(min_length=2, max_length=80, pattern=r".*\S.*")
     description: str | None = Field(default=None, max_length=2000)
 
 
