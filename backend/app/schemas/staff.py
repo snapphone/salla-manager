@@ -9,13 +9,13 @@ Password = Annotated[str, StringConstraints(min_length=12, max_length=1024)]
 
 class StaffCreate(BaseModel):
     email: str = Field(min_length=3, max_length=320, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-    full_name: str = Field(min_length=1, max_length=150)
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
     password: Password
     is_active: bool = True
 
 
 class StaffUpdate(BaseModel):
-    full_name: str | None = Field(default=None, min_length=1, max_length=150)
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)] | None = None
     is_active: bool | None = None
 
 
