@@ -22,5 +22,6 @@ def test_expected_phase_two_routes_are_registered() -> None:
         "/api/v1/webhooks/events",
         "/api/v1/stores/{store_id}/sync-jobs",
         "/api/v1/stores/{store_id}/sync-jobs/{job_id}",
+        "/api/v1/analytics/summary",
     }
     assert expected.issubset(paths.keys())
