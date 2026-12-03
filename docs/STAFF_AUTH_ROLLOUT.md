@@ -52,7 +52,7 @@ Optional settings and defaults:
 
 ## One-time database migration
 
-The migration chain creates `refresh_sessions` and adds `created_at` to `audit_logs`. It does not delete or reset existing user, store, currency, OAuth, or audit data.
+The migration chain creates `refresh_sessions`, adds `created_at` to `audit_logs`, and creates store-scoped products, variants, inventory, inventory movements, customers, orders, and order items. It does not delete or reset existing user, store, currency, OAuth, or audit data.
 
 Before applying it, create and verify a fresh PostgreSQL backup using the established backup procedure. Then, after the new image is built and the API container is running the new code:
 
@@ -64,7 +64,7 @@ docker compose exec -T api python -m alembic current
 docker compose exec -T api python -m alembic check
 ```
 
-Expected starting revision: `f6367e9b5608`. Expected final revision after upgrade: `4c2f9a81d6b3`. If the starting revision differs, stop and inspect the migration history before applying anything. The upgrade is additive.
+Expected starting revision: `f6367e9b5608`. Expected final revision after upgrade: `6a3d8f21c5b7`. If the starting revision differs, stop and inspect the migration history before applying anything. The upgrade is additive.
 
 ## Create the first Super Admin
 
@@ -178,3 +178,18 @@ Expected final revision: 4c2f9a81d6b3. Stop if any command fails; do not reset t
 - Rate limiting, password recovery/change, and session/device management remain follow-up security work.
 - Do not expose encrypted OAuth credentials or raw access/refresh tokens through API response schemas or logs.
 - Do not run GitHub Actions/CI; VPS pull-and-test is the agreed validation workflow.
+
+
+## Catalog and sales data model
+
+The additive data migration creates the following store-owned tables:
+
+- products and product_variants, with Salla IDs unique within each store
+- inventory and inventory_movements, with movement history retained
+- customers, with Salla customer IDs unique within each store
+- orders and order_items, preserving item name/SKU/price snapshots
+
+Composite foreign keys enforce same-store ownership between products and variants, variants and inventory, customers and orders, orders and order items, and variants and order items/movements. The API currently exposes read endpoints for synchronized operational data. Mutations that must also be reflected back to Salla are intentionally deferred until the Salla API client and connection lifecycle are implemented.
+
+The store operations APIs are read-only for catalog, inventory, orders, and customers. No local-only stock adjustment endpoint is exposed, because that could make the dashboard disagree with Salla.
+
