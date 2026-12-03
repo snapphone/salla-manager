@@ -64,7 +64,7 @@ docker compose exec -T api python -m alembic current
 docker compose exec -T api python -m alembic check
 ```
 
-Expected starting revision: `f6367e9b5608`. Expected final revision after upgrade: `5d8c2a91f6b4`. If the starting revision differs, stop and inspect the migration history before applying anything. The upgrade is additive.
+Expected starting revision for this upgrade: `3e9a7c1d5b82`. Expected final revision after upgrade: `5d8c2a91f6b4`. If the starting revision differs, stop and inspect the migration history before applying anything. The upgrade is additive.
 
 ## Create the first Super Admin
 
@@ -140,13 +140,16 @@ Staff and store-management routes require a Bearer access token. The Salla webho
 | GET | `/api/v1/stores/{store_id}/orders/{order_id}` | Read order and item snapshots |
 | GET | `/api/v1/stores/{store_id}/customers` | Search customers |
 | POST | `/api/v1/webhooks/salla` | Verify Salla signature and process app authorization/uninstallation events |
+| POST | `/api/v1/stores/{store_id}/sync-jobs` | Queue products, inventory, customers, orders, or full sync |
+| GET | `/api/v1/stores/{store_id}/sync-jobs` | List sync jobs |
+| GET | `/api/v1/stores/{store_id}/sync-jobs/{job_id}` | Read sync job and logs |
 | GET | `/api/v1/webhooks/events` | Inspect sanitized webhook event statuses (team.manage) |
 
 Store-specific endpoints enforce both permission and store assignment in the backend. Unauthorized store IDs return 404 to avoid disclosing other stores. Store records are deactivated rather than hard-deleted so historical references remain intact.
 
 ## VPS validation after pulling dev
 
-No CI workflow is used for this project. The maintainer pulls dev and runs validation on the VPS. Do not run these steps against production until the normal backup is created and verified.
+No CI workflow is used for this project. The maintainer pulls dev and runs validation on the VPS. Do not run these steps against production until the normal backup is created and verified. The VPS already reported revision `3e9a7c1d5b82`; for the new sync migration, that is the expected starting point.
 
 ~~~bash
 cd /docker_apps/salla-manager || exit 1
@@ -173,7 +176,7 @@ docker compose exec -T api python -m alembic heads
 docker compose exec -T api python -m alembic current
 ~~~
 
-Before migration, verify the current revision is f6367e9b5608, make and validate a fresh PostgreSQL backup, then apply the additive migrations:
+Before migration, verify the current revision is 3e9a7c1d5b82, make and validate a fresh PostgreSQL backup, then apply the additive migrations:
 
 ~~~bash
 docker compose exec -T api python -m alembic upgrade head
