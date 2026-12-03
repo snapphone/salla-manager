@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.models import StoreConnection
 from app.services.salla_oauth import refresh_salla_connection
 
 
@@ -64,10 +65,34 @@ def salla_api_request(
 
     if response is None:
         raise HTTPException(status_code=502, detail="Unable to reach Salla Merchant API")
-    if response.status_code >= 400:
+    if response.status_code == 401:
+        connection = db.get(StoreConnection, connection_id)
+        if connection is not None:
+            connection.status = "reauthorization_required"
+            db.commit()
+        raise HTTPException(
+            status_code=409,
+            detail="Salla authorization is no longer valid; reauthorize this store",
+        )
+    if response.status_code == 403:
+        raise HTTPException(
+            status_code=403,
+            detail="Salla app is missing permission for this resource",
+        )
+    if response.status_code == 429:
+        raise HTTPException(
+            status_code=503,
+            detail="Salla Merchant API rate limit persisted after retries",
+        )
+    if response.status_code >= 500:
         raise HTTPException(
             status_code=502,
-            detail=f"Salla Merchant API request failed ({response.status_code})",
+            detail=f"Salla Merchant API temporary failure ({response.status_code})",
+        )
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Salla Merchant API rejected the request ({response.status_code})",
         )
     if not response.content:
         return None
