@@ -14,6 +14,13 @@ depends_on = None
 
 
 def upgrade() -> None:
+    op.add_column("inventory", sa.Column("is_unlimited", sa.Boolean(), server_default=sa.text("false"), nullable=False))
+    op.create_unique_constraint(
+        "uq_order_items_store_order_salla_item",
+        "order_items",
+        ["store_id", "order_id", "salla_item_id"],
+    )
+
     op.create_table(
         "sync_jobs",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False),
@@ -57,6 +64,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_constraint("uq_order_items_store_order_salla_item", "order_items", type_="unique")
+    op.drop_column("inventory", "is_unlimited")
     op.drop_index("ix_sync_logs_created_at", table_name="sync_logs")
     op.drop_index("ix_sync_logs_job_id", table_name="sync_logs")
     op.drop_index("ix_sync_logs_store_id", table_name="sync_logs")
