@@ -76,7 +76,7 @@ export default function StoresPage() {
         </CardContent>
       </Card>
       <Card><CardContent className="pt-5">
-        {isLoading ? <div className="py-14 text-center text-sm text-slate-400">Loading stores…</div> :
+        {error ? <div className="py-10 text-center text-sm text-slate-500">Store records could not be loaded.</div> : isLoading ? <div className="py-14 text-center text-sm text-slate-400">Loading stores…</div> :
           stores.length === 0 ? <EmptyState icon={StoreIcon} title="No stores found" description="When a Salla store is authorized or assigned to your account, it will appear here." /> :
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
