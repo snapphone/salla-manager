@@ -51,7 +51,8 @@ def _authorize(db: Session, user: User, store_id: UUID, permission: str) -> None
     require_store_permission(
         db, user=user, store_id=store_id, permission_key=permission
     )
-    if db.get(Store, store_id) is None:
+    store = db.get(Store, store_id)
+    if store is None or not store.is_active:
         raise HTTPException(status_code=404, detail="Store not found")
 
 
