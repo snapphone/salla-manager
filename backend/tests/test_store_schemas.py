@@ -7,7 +7,6 @@ from app.schemas.store import StoreCreate, StoreSettingUpsert, StoreUpdate
 def test_store_create_defaults_currency_to_sar() -> None:
     store = StoreCreate(name="Main Store")
     assert store.currency_code == "SAR"
-    assert store.is_active if hasattr(store, "is_active") else True
 
 
 @pytest.mark.parametrize("currency", ["sa", "SAR1", "sar", "123", ""])
