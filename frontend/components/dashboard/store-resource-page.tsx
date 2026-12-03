@@ -287,8 +287,9 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
             <Badge variant="muted">{selectedStore?.currency_code || "—"}</Badge>
           </div>
           {storesLoading || loading ? <div className="py-14 text-center text-sm text-slate-400">Loading {config.title.toLowerCase()}…</div> :
+            error ? <EmptyState icon={Icon} title="Unable to load records" description={error} /> :
             !storeId ? <EmptyState icon={Icon} title="No store selected" description="Assign a Salla store to your account to view its records." /> :
-            rows.length === 0 ? <EmptyState icon={Icon} title={appliedSearch ? "No matching records" : "No synchronized records yet"} description={appliedSearch ? "Try a different search term." : "Run a store synchronization after connecting Salla. Only records returned by Salla will be displayed."} /> :
+            rows.length === 0 ? <EmptyState icon={Icon} title={appliedSearch ? "No matching records" : offset > 0 ? "No more records" : "No synchronized records yet"} description={appliedSearch ? "Try a different search term." : offset > 0 ? "Return to the previous page to view the last available records." : "Run a store synchronization after connecting Salla. Only records returned by Salla will be displayed."} /> :
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead><tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-slate-400">
