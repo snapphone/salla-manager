@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import SessionLocal, get_db
 from app.models import (
-    AuditLog, OAuthCredential, Store, StoreConnection, SyncJob, WebhookEvent,
+    AuditLog, OAuthCredential, Product, Store, StoreConnection, SyncJob, WebhookEvent,
 )
 from app.services.credential_encryption import decrypt_token
 from app.services.salla_oauth import save_salla_tokens
@@ -262,6 +262,17 @@ async def receive_salla_webhook(
             )
     if store is not None:
         event.store_id = store.id
+
+    if event_name == "product.deleted" and store is not None and isinstance(event_data, dict):
+        deleted_id = event_data.get("id") or event_data.get("product_id")
+        if isinstance(deleted_id, (str, int)) and not isinstance(deleted_id, bool):
+            product = db.scalar(select(Product).where(
+                Product.store_id == store.id,
+                Product.salla_product_id == str(deleted_id),
+            ).with_for_update())
+            if product is not None:
+                product.is_active = False
+                product.status = "deleted"
 
     if event_name == "app.installed" and store is not None:
         event.status = "processed"
