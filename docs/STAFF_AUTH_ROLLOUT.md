@@ -213,6 +213,7 @@ Production integrations must use Salla Easy Mode. Salla's current documentation 
 Configure these variables in the VPS .env file (never commit values):
 
 - SALLA_WEBHOOK_SECRET: the current webhook signing secret from the Salla Partners Portal
+- SALLA_WEBHOOK_SECRET_PREVIOUS: optional previous secret during a planned signing-secret rotation; remove it after all senders use the new secret
 - SALLA_CLIENT_ID: the Salla Partner App client ID, used for refresh-token grants
 - SALLA_CLIENT_SECRET: the Salla Partner App client secret, used for refresh-token grants
 
