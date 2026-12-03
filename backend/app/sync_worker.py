@@ -35,6 +35,9 @@ def process_one() -> bool:
             return False
         job.status = "running"
         job.attempts += 1
+        if job.attempts > 1:
+            job.records_processed = 0
+            job.cursor = {}
         job.started_at = now
         job.finished_at = None
         job.error_message = None
