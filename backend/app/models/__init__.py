@@ -19,6 +19,7 @@ from app.models.customer import Customer
 from app.models.order import Order
 from app.models.order_item import OrderItem
 from app.models.webhook_event import WebhookEvent
+from app.models.sync_job import SyncJob, SyncLog
 
 __all__ = [
     "Base",
@@ -43,4 +44,6 @@ __all__ = [
     "Order",
     "OrderItem",
     "WebhookEvent",
+    "SyncJob",
+    "SyncLog",
 ]
