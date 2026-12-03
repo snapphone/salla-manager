@@ -13,5 +13,9 @@ def test_expected_phase_two_routes_are_registered() -> None:
         "/api/v1/team/roles",
         "/api/v1/stores",
         "/api/v1/audit-logs",
+        "/api/v1/stores/{store_id}/products",
+        "/api/v1/stores/{store_id}/inventory",
+        "/api/v1/stores/{store_id}/orders",
+        "/api/v1/stores/{store_id}/customers",
     }
     assert expected.issubset(paths.keys())
