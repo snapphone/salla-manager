@@ -52,7 +52,7 @@ Optional settings and defaults:
 
 ## One-time database migration
 
-The migration chain creates `refresh_sessions`, adds `created_at` to `audit_logs`, and creates store-scoped products, variants, inventory, inventory movements, customers, orders, and order items. It does not delete or reset existing user, store, currency, OAuth, or audit data.
+The migration chain creates `refresh_sessions`, adds `created_at` to `audit_logs`, creates store-scoped products, variants, inventory, inventory movements, customers, orders, and order items, and adds the idempotent `webhook_events` inbox. It does not delete or reset existing user, store, currency, OAuth, or audit data.
 
 Before applying it, create and verify a fresh PostgreSQL backup using the established backup procedure. Then, after the new image is built and the API container is running the new code:
 
@@ -106,12 +106,12 @@ Do not deploy this branch until these checks pass. Rate limiting, password reset
 
 ## Store, team, and audit APIs
 
-All routes below require a staff Bearer access token except the existing service API-key routes. Platform-admin-only team administration is deliberately separated from store-scoped staff operations.
+All routes below require a staff Bearer access token except the existing service API-key routes. Team administration uses team.read and team.manage permissions; Super Admin bypasses these checks.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/v1/team` | List staff (platform admin) |
-| POST | `/api/v1/team` | Create staff (platform admin) |
+| GET | `/api/v1/team` | List staff (team.read) |
+| POST | `/api/v1/team` | Create staff (team.manage) |
 | PATCH | `/api/v1/team/{user_id}` | Update staff profile or active status |
 | POST | `/api/v1/team/{user_id}/password` | Reset staff password and revoke refresh sessions |
 | GET | `/api/v1/team/roles` | List roles |
@@ -126,7 +126,7 @@ All routes below require a staff Bearer access token except the existing service
 | GET | `/api/v1/team/roles/{role_id}/permissions` | List role permissions |
 | PUT | `/api/v1/team/roles/{role_id}/permissions` | Replace role permissions |
 | GET | `/api/v1/stores` | List active stores visible to the caller |
-| POST | `/api/v1/stores` | Create store (platform admin) |
+| POST | `/api/v1/stores` | Create store (stores.manage; creator receives access) |
 | GET | `/api/v1/stores/{store_id}` | Read assigned store |
 | GET | `/api/v1/stores/{store_id}/connection` | Read safe Salla connection status and token expiry |
 | PATCH | `/api/v1/stores/{store_id}` | Update store with stores.manage |
@@ -184,7 +184,7 @@ Expected final revision: 3e9a7c1d5b82. Stop if any command fails; do not reset t
 
 ## Current implementation boundaries
 
-- Salla OAuth authorization, callback, token refresh, and webhook ingestion are not yet implemented.
+- Production Salla Easy Mode authorization webhook, encrypted token persistence, and serialized refresh-token rotation are implemented. Custom Mode callbacks are intentionally not used.
 - Product, inventory, order, and customer synchronization with Salla is not yet implemented; the local read APIs and data schema are in place.
 - Rate limiting, password recovery/change, and session/device management remain follow-up security work.
 - Do not expose encrypted OAuth credentials or raw access/refresh tokens through API response schemas or logs.
