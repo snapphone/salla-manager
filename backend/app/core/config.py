@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     salla_oauth_token_url: str = "https://accounts.salla.sa/oauth2/token"
     salla_api_base_url: str = "https://api.salla.dev/admin/v2"
     salla_webhook_secret: SecretStr | None = Field(default=None, repr=False)
+    salla_webhook_secret_previous: SecretStr | None = Field(default=None, repr=False)
 
 
 @lru_cache
