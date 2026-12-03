@@ -43,8 +43,11 @@ ROLE_PERMISSIONS = {
 }
 
 
-def seed_default_rbac(db: Session) -> None:
-    """Insert missing built-ins without overwriting administrator customizations."""
+def seed_default_rbac(db: Session, *, commit: bool = True) -> None:
+    """Insert missing built-ins without overwriting administrator customizations.
+
+    Set commit=False when composing the seed operation into a larger transaction.
+    """
     permissions: dict[str, Permission] = {}
     for key, description in PERMISSIONS.items():
         permission = db.scalar(select(Permission).where(Permission.key == key))
@@ -77,4 +80,7 @@ def seed_default_rbac(db: Session) -> None:
             if permission.id not in existing_ids:
                 db.add(RolePermission(role_id=role.id, permission_id=permission.id))
 
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
