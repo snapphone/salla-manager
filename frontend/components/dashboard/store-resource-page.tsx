@@ -33,6 +33,7 @@ const configs: Record<ResourceKey, {
   icon: typeof Package;
   columns: Column[];
   searchable: boolean;
+  searchParam: string;
 }> = {
   products: {
     title: "Products",
@@ -40,6 +41,7 @@ const configs: Record<ResourceKey, {
     endpoint: "products",
     icon: Package,
     searchable: true,
+    searchParam: "search",
     columns: [
       { key: "name", label: "Product" },
       { key: "salla_product_id", label: "Salla ID" },
@@ -54,6 +56,7 @@ const configs: Record<ResourceKey, {
     endpoint: "inventory",
     icon: Warehouse,
     searchable: true,
+    searchParam: "search",
     columns: [
       { key: "product_name", label: "Product" },
       { key: "sku", label: "SKU" },
@@ -68,7 +71,8 @@ const configs: Record<ResourceKey, {
     description: "Orders imported from Salla, including status, total, and order date.",
     endpoint: "orders",
     icon: ShoppingBag,
-    searchable: false,
+    searchable: true,
+    searchParam: "status",
     columns: [
       { key: "salla_order_id", label: "Order ID" },
       { key: "status", label: "Status" },
@@ -83,6 +87,7 @@ const configs: Record<ResourceKey, {
     endpoint: "customers",
     icon: Users,
     searchable: true,
+    searchParam: "search",
     columns: [
       { key: "name", label: "Customer" },
       { key: "email", label: "Email" },
@@ -130,6 +135,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [offset, setOffset] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
   const [syncJobs, setSyncJobs] = useState<SyncJobRecord[]>([]);
@@ -169,8 +175,9 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
     let active = true;
     setLoading(true);
     setError("");
-    const query = config.searchable && appliedSearch ? "?search=" + encodeURIComponent(appliedSearch) : "";
-    void apiFetch("/stores/" + storeId + "/" + config.endpoint + query, { cache: "no-store" })
+    const params = new URLSearchParams({ limit: "50", offset: String(offset) });
+    if (config.searchable && appliedSearch) params.set(config.searchParam, appliedSearch);
+    void apiFetch("/stores/" + storeId + "/" + config.endpoint + "?" + params.toString(), { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Unable to load " + config.title.toLowerCase() + " (" + response.status + ")");
         const payload = (await response.json()) as { items?: Row[] };
@@ -186,11 +193,12 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [apiFetch, appliedSearch, config.endpoint, config.searchable, config.title, reloadKey, storeId]);
+  }, [apiFetch, appliedSearch, config.endpoint, config.searchParam, config.searchable, config.title, offset, reloadKey, storeId]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAppliedSearch(search.trim());
+    setOffset(0);
   }
 
   async function queueSync() {
@@ -223,7 +231,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
         <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="w-full sm:max-w-sm">
             <label htmlFor="store-select" className="mb-2 block text-xs font-semibold text-slate-600">Selected store</label>
-            <Select id="store-select" className="w-full" value={storeId} onChange={(event) => setStoreId(event.target.value)} disabled={storesLoading || stores.length === 0}>
+            <Select id="store-select" className="w-full" value={storeId} onChange={(event) => { setStoreId(event.target.value); setOffset(0); }} disabled={storesLoading || stores.length === 0}>
               {stores.length === 0 ? <option value="">No stores available</option> : null}
               {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
             </Select>
@@ -231,7 +239,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
             {config.searchable ? (
               <form onSubmit={submitSearch} className="flex w-full gap-2 sm:w-[320px]">
-                <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={"Search " + config.title.toLowerCase() + "…"} />
+                <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={resource === "orders" ? "Filter by order status…" : "Search " + config.title.toLowerCase() + "…"} />
                 <Button type="submit" variant="secondary"><Search className="size-4" /> Search</Button>
               </form>
             ) : null}
@@ -294,6 +302,15 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
               </table>
             </div>
           }
+          {!storesLoading && storeId && rows.length ? (
+            <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-slate-400">Showing {offset + 1}–{offset + rows.length} records</p>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setOffset((value) => Math.max(0, value - 50))} disabled={offset === 0 || loading}>Previous</Button>
+                <Button variant="secondary" size="sm" onClick={() => setOffset((value) => value + 50)} disabled={rows.length < 50 || loading}>Next</Button>
+              </div>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </>
