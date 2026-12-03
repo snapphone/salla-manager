@@ -92,6 +92,7 @@ export function StoreSettingsPage() {
       setNewKey("");
       await load();
       setSelectedKey(key);
+      setValueText(JSON.stringify(parsed, null, 2));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save setting");
     } finally {
