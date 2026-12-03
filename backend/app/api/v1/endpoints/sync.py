@@ -76,9 +76,10 @@ def create_sync_job(
     ))
     if connection is None or connection.status != "connected":
         raise HTTPException(status_code=409, detail="Store has no active Salla connection")
+    active_types = ("all", body.job_type) if body.job_type != "all" else ("all",)
     active = db.scalar(select(SyncJob).where(
         SyncJob.store_id == store_id,
-        SyncJob.job_type == body.job_type,
+        SyncJob.job_type.in_(active_types),
         SyncJob.status.in_(("queued", "running")),
     ).order_by(SyncJob.created_at.desc()).limit(1))
     if active is not None:
