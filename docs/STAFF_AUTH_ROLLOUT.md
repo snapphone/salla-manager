@@ -281,3 +281,27 @@ Current synchronization behavior:
 - Orders are upserted from `GET /orders`; customer links, status, currency, totals, dates, and safe item name/quantity previews are stored.
 - Order line snapshots are fetched from the dedicated `GET /orders/items?order_id=...` endpoint; unit price is derived from the returned line total divided by quantity, and no missing monetary values are fabricated.
 - Synchronization is one-way from Salla to the dashboard. No write operation to Salla is exposed.
+
+
+## Dashboard frontend and credentialed CORS
+
+The initial Next.js 16 / React 19 / TypeScript / Tailwind CSS v4 dashboard lives in `frontend/`. It uses the App Router and shadcn/ui-compatible primitives. Staff access JWTs stay in memory; refresh tokens are sent only in the backend's HttpOnly cookie and are never written to browser storage.
+
+The FastAPI CORS allowlist defaults to `http://localhost:3000` and `http://127.0.0.1:3000`. For a deployed dashboard on another origin, add the exact dashboard origin to the API's VPS `.env` as a JSON array:
+
+```dotenv
+CORS_ORIGINS=["https://dashboard.example.com"]
+```
+
+Do not use `*` with credentialed requests. Keep the dashboard and API on the same site where possible so the SameSite=Lax refresh cookie can be sent. The frontend base URL is configured in `frontend/.env.local` using `NEXT_PUBLIC_API_BASE_URL`; it must include `/api/v1`. Never place API keys, OAuth secrets, or Salla tokens in frontend environment variables.
+
+Local frontend setup:
+
+```bash
+cd /docker_apps/salla-manager/frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
+
+The frontend has not been built or typechecked in this environment. Generate and commit `frontend/package-lock.json` after running `npm install`, then validate with `npm run typecheck` and `npm run build`. Do not deploy the frontend until these checks pass.
