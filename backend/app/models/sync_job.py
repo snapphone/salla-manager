@@ -39,5 +39,5 @@ class SyncLog(UUIDPrimaryKeyMixin, Base):
     job_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     level: Mapped[str] = mapped_column(String(20), nullable=False, default="info", server_default="info")
     message: Mapped[str] = mapped_column(String(500), nullable=False)
-    details: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=func.jsonb_build_object())
+    details: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), index=True)
