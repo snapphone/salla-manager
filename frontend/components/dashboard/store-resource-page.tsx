@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Search, RefreshCw, Package, Warehouse, ShoppingBag, Users } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -16,6 +16,15 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 type ResourceKey = "products" | "inventory" | "orders" | "customers";
 type Row = Record<string, unknown>;
 type Column = { key: string; label: string };
+type SyncJobRecord = {
+  id: string;
+  job_type: string;
+  status: string;
+  attempts: number;
+  records_processed: number;
+  error_message: string | null;
+  created_at: string | null;
+};
 
 const configs: Record<ResourceKey, {
   title: string;
@@ -123,12 +132,34 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
+  const [syncJobs, setSyncJobs] = useState<SyncJobRecord[]>([]);
+  const [jobsLoading, setJobsLoading] = useState(false);
 
   useEffect(() => {
     if (!storeId && stores.length) setStoreId(stores[0].id);
   }, [stores, storeId]);
 
   const selectedStore = useMemo(() => stores.find((store) => store.id === storeId), [stores, storeId]);
+
+  const loadSyncJobs = useCallback(async () => {
+    if (!storeId) {
+      setSyncJobs([]);
+      return;
+    }
+    setJobsLoading(true);
+    try {
+      const response = await apiFetch("/stores/" + storeId + "/sync-jobs?limit=5", { cache: "no-store" });
+      if (!response.ok) throw new Error("Unable to load sync jobs");
+      const payload = (await response.json()) as { items?: SyncJobRecord[] };
+      setSyncJobs(Array.isArray(payload.items) ? payload.items : []);
+    } catch {
+      setSyncJobs([]);
+    } finally {
+      setJobsLoading(false);
+    }
+  }, [apiFetch, storeId]);
+
+  useEffect(() => { void loadSyncJobs(); }, [loadSyncJobs]);
 
   useEffect(() => {
     if (!storeId) {
@@ -175,6 +206,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
       const payload = (await response.json()) as { job?: { id?: string }; duplicate?: boolean; detail?: string };
       if (!response.ok) throw new Error(payload.detail || "Unable to queue synchronization (" + response.status + ")");
       setSyncMessage(payload.duplicate ? "A matching sync job is already queued or running." : "Sync job queued. The background worker will process it.");
+      await loadSyncJobs();
     } catch (cause) {
       setSyncMessage(cause instanceof Error ? cause.message : "Unable to queue synchronization");
     } finally {
@@ -206,6 +238,9 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
             <Button variant="secondary" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>
               <RefreshCw className="size-4" /> Refresh
             </Button>
+            <Button variant="ghost" onClick={() => void loadSyncJobs()} disabled={jobsLoading}>
+              Jobs
+            </Button>
             <Button onClick={() => void queueSync()} disabled={!storeId || syncing}>
               <RefreshCw className={"size-4 " + (syncing ? "animate-spin" : "")} />
               {syncing ? "Queueing…" : "Sync now"}
@@ -216,6 +251,24 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
 
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       {syncMessage ? <div role="status" className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{syncMessage}</div> : null}
+      {syncJobs.length ? (
+        <Card className="mb-5">
+          <CardContent className="pt-5">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-sm font-semibold text-slate-800">Recent synchronization jobs</p>
+              <span className="text-[11px] text-slate-400">{jobsLoading ? "Refreshing…" : "Latest 5"}</span>
+            </div>
+            <div className="space-y-2">
+              {syncJobs.map((job) => (
+                <div key={job.id} className="flex flex-col gap-2 rounded-lg bg-slate-50 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div><p className="text-xs font-semibold text-slate-700">{job.job_type} sync</p><p className="mt-1 font-mono text-[10px] text-slate-400">{job.id.slice(0, 8)} · {job.records_processed} records · attempt {job.attempts}</p>{job.error_message ? <p className="mt-1 text-[11px] text-rose-600">{job.error_message}</p> : null}</div>
+                  <Badge variant={job.status === "completed" ? "success" : job.status === "failed" ? "danger" : job.status === "queued" ? "warning" : "default"}>{job.status}</Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardContent className="pt-5">
           <div className="mb-4 flex items-center justify-between">
