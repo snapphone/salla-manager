@@ -1,4 +1,9 @@
-"""${message}"""
+"""${message}
+
+Revision ID: ${up_revision}
+Revises: ${down_revision | comma,n}
+Create Date: ${create_date}
+"""
 
 from typing import Sequence, Union
 
@@ -14,8 +19,8 @@ depends_on: Union[str, Sequence[str], None] = ${repr(depends_on)}
 
 
 def upgrade() -> None:
-    ${アップgrade_ops if False else 'pass'}
+    ${upgrades if upgrades else 'pass'}
 
 
 def downgrade() -> None:
-    ${downgrade_ops if False else 'pass'}
+    ${downgrades if downgrades else 'pass'}
