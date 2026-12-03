@@ -216,6 +216,17 @@ async def receive_salla_webhook(
         if store is not None:
             event.store_id = store.id
 
+    if event_name == "app.installed" and store is not None:
+        event.status = "processed"
+        event.processed_at = datetime.now(timezone.utc)
+        db.add(AuditLog(
+            store_id=store.id,
+            action="salla.app_installed",
+            resource_type="store_connection",
+            resource_id=str(connection.id) if connection else None,
+            details={"provider": "salla"},
+        ))
+
     if event_name == "app.store.authorize":
         if not isinstance(event_data, dict):
             raise HTTPException(status_code=422, detail="Authorization event data is missing")
