@@ -156,13 +156,14 @@ cd /docker_apps/salla-manager || exit 1
 git switch dev
 git pull --ff-only origin dev
 git status --short --branch
-docker compose build api
+docker compose build api worker
 ~~~
 
 After reviewing the build output, recreate only the API service:
 
 ~~~bash
 docker compose up -d --no-deps api
+docker compose up -d --no-deps worker
 docker compose ps api postgres
 docker compose logs --tail=100 api
 ~~~
@@ -196,7 +197,7 @@ Expected final revision: 5d8c2a91f6b4. Stop if any command fails; do not reset t
 ## Current implementation boundaries
 
 - Production Salla Easy Mode authorization webhook, encrypted token persistence, and serialized refresh-token rotation are implemented. Custom Mode callbacks are intentionally not used.
-- Durable sync jobs, retries, sync logs, and paginated Salla-to-local synchronization for products, inventory quantities, customers, and order summaries are implemented. The worker is run separately with `python -m app.sync_worker`; it is not automatically started by the API container.
+- Durable sync jobs, retries, sync logs, and paginated Salla-to-local synchronization for products, inventory quantities, customers, and order summaries are implemented. The worker runs as a dedicated Compose service (`worker`) isolated from the public API and shares only the private database network.
 - Rate limiting, password recovery/change, and session/device management remain follow-up security work.
 - Do not expose encrypted OAuth credentials or raw access/refresh tokens through API response schemas or logs.
 - Do not run GitHub Actions/CI; VPS pull-and-test is the agreed validation workflow.
@@ -260,19 +261,16 @@ Content-Type: application/json
 
 Supported job types: `products`, `inventory`, `customers`, `orders`, and `all`. The API checks the caller's store assignment and the relevant store-scoped read permissions. Read queue status and execution logs using GET on the same path or `/{job_id}`.
 
-Run the worker manually inside the API container:
+The worker is a dedicated Compose service with no published ports and no dependency on the n8n network. Build and start it without recreating other services:
 
 ```bash
-docker compose exec -T api python -m app.sync_worker --once
+docker compose build api worker
+docker compose up -d --no-deps api
+docker compose up -d --no-deps worker
+docker compose logs --tail=100 worker
 ```
 
-To run a continuous worker in a dedicated terminal:
-
-```bash
-docker compose exec api python -m app.sync_worker --poll-seconds 5
-```
-
-Do not start multiple ad-hoc workers until concurrency and operational monitoring have been validated. The worker can be moved to a dedicated Compose service in a later infrastructure change. The API service itself does not run background sync jobs.
+The worker uses PostgreSQL row locks to claim jobs. Keep it to one replica until throughput and monitoring have been validated. The API service itself does not execute background sync jobs.
 
 Current synchronization behavior:
 - Products and Salla SKU variants are upserted by store + Salla ID.
