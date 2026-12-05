@@ -43,7 +43,7 @@ def test_openapi_operation_ids_are_unique() -> None:
     assert len(operation_ids) == len(set(operation_ids))
 
 
-@pytest.mark.parametrize("delta", [0, 1, -1, 1_000_000, -1_000_000])
+@pytest.mark.parametrize("delta", [1, -1, 1_000_000, -1_000_000])
 def test_inventory_adjustment_accepts_nonzero_bounded_delta(delta: int) -> None:
     request = InventoryAdjustmentRequest(quantity_delta=delta, reason="stock count")
     assert request.quantity_delta == delta
