@@ -35,6 +35,7 @@ export default function DashboardPage() {
 
   const loadAnalytics = useCallback(async () => {
     setAnalyticsLoading(true);
+    setAnalyticsForbidden(false);
     setAnalyticsError("");
     try {
       const response = await apiFetch("/analytics/summary", { cache: "no-store" });
