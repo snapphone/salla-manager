@@ -3,6 +3,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.api.v1.endpoints.inventory import InventoryAdjustmentRequest
+from app.api.v1.endpoints.webhooks import _effective_salla_scopes
 from app.main import app
 
 
@@ -58,3 +59,16 @@ def test_inventory_adjustment_rejects_out_of_range_delta(delta: int) -> None:
 def test_inventory_adjustment_rejects_zero_delta() -> None:
     with pytest.raises(ValidationError):
         InventoryAdjustmentRequest(quantity_delta=0, reason="stock count")
+
+
+
+def test_salla_read_write_scopes_grant_read_access() -> None:
+    granted = {"offline_access", "products.read_write", "orders.read_write"}
+    effective = _effective_salla_scopes(granted)
+    assert {"offline_access", "products.read", "orders.read"}.issubset(effective)
+
+
+def test_salla_read_write_scope_does_not_grant_unrelated_permissions() -> None:
+    effective = _effective_salla_scopes({"offline_access", "products.read_write"})
+    assert "products.read" in effective
+    assert "orders.read" not in effective
