@@ -217,7 +217,9 @@ def get_store_connection(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    _get_authorized_store(db, user, store_id, "stores.read")
+    _get_authorized_store(
+        db, user, store_id, "stores.read", allow_inactive=True
+    )
     connection = db.scalar(
         select(StoreConnection).where(
             StoreConnection.store_id == store_id,
