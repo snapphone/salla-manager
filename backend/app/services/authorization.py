@@ -14,8 +14,13 @@ def require_store_access(
     *,
     user: User,
     store_id: uuid.UUID,
+    allow_inactive: bool = False,
 ) -> None:
-    """Require an active store and either platform-admin or explicit assignment.
+    """Require store existence and either platform-admin or explicit assignment.
+
+    Inactive stores are hidden by default. Lifecycle-management endpoints may
+    opt in so an assigned manager can reactivate a store without weakening
+    access checks for normal store operations.
 
     Returning 404 for missing/inactive/unassigned stores avoids disclosing
     stores outside the caller's assignment. This check is centralized so
@@ -27,7 +32,7 @@ def require_store_access(
     store_is_active = db.scalar(
         select(Store.is_active).where(Store.id == store_id)
     )
-    if store_is_active is not True:
+    if store_is_active is None or (store_is_active is not True and not allow_inactive):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Store not found")
 
     if user.is_platform_admin:
@@ -78,6 +83,9 @@ def require_store_permission(
     user: User,
     store_id: uuid.UUID,
     permission_key: str,
+    allow_inactive: bool = False,
 ) -> None:
-    require_store_access(db, user=user, store_id=store_id)
+    require_store_access(
+        db, user=user, store_id=store_id, allow_inactive=allow_inactive
+    )
     require_permission(db, user=user, permission_key=permission_key)
