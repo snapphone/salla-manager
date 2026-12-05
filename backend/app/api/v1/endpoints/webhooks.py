@@ -33,6 +33,15 @@ MAX_WEBHOOK_BYTES = 1_048_576
 logger = logging.getLogger(__name__)
 
 
+def _effective_salla_scopes(granted_scopes: set[str]) -> set[str]:
+    """Expand Salla read_write grants to include their read capability."""
+    effective = set(granted_scopes)
+    for scope in granted_scopes:
+        if scope.endswith(".read_write"):
+            effective.add(scope[:-len("_write")])
+    return effective
+
+
 def _merchant_id(payload: dict) -> str:
     merchant = payload.get("merchant")
     if not isinstance(merchant, (str, int)) or isinstance(merchant, bool):
@@ -340,7 +349,8 @@ async def receive_salla_webhook(
         else:
             granted_scopes = set()
         required_scopes = {"offline_access", "products.read", "orders.read"}
-        missing_scopes = required_scopes - granted_scopes
+        effective_scopes = _effective_salla_scopes(granted_scopes)
+        missing_scopes = required_scopes - effective_scopes
         if missing_scopes:
             logger.warning("Rejected Salla authorization event: missing required scopes=%s", sorted(missing_scopes))
             raise HTTPException(
