@@ -148,9 +148,9 @@ export default function StoreDetailsPage() {
             <Button variant="secondary" onClick={() => void load()} disabled={loading}>
               <RefreshCw className="size-4" /> Refresh
             </Button>
-            <Button variant="secondary" asChild={false}>
-              <Link href="/stores"><ArrowLeft className="size-4" /> Back to stores</Link>
-            </Button>
+            <Link href="/stores" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+              <ArrowLeft className="size-4" /> Back to stores
+            </Link>
           </div>
         }
       />
