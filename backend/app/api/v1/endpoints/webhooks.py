@@ -305,14 +305,33 @@ async def receive_salla_webhook(
 
     if event_name == "app.store.authorize":
         if not isinstance(event_data, dict):
+            logger.warning(
+                "Rejected Salla authorization event: data_type=%s",
+                type(event_data).__name__,
+            )
             raise HTTPException(status_code=422, detail="Authorization event data is missing")
         access_token = event_data.get("access_token")
         refresh_token = event_data.get("refresh_token")
         expires = event_data.get("expires")
         scope = event_data.get("scope", "")
+        # Log field presence/types only. Never log token values or the webhook body.
+        logger.info(
+            "Salla authorization payload metadata: keys=%s access_token_present=%s "
+            "refresh_token_present=%s expires_type=%s scope_type=%s scope_values=%s",
+            sorted(str(key) for key in event_data.keys()),
+            isinstance(access_token, str) and bool(access_token),
+            isinstance(refresh_token, str) and bool(refresh_token),
+            type(expires).__name__,
+            type(scope).__name__,
+            sorted(scope.split()) if isinstance(scope, str) else (
+                sorted(str(item) for item in scope) if isinstance(scope, list) else []
+            ),
+        )
         if not isinstance(access_token, str) or not access_token:
+            logger.warning("Rejected Salla authorization event: access token missing or invalid")
             raise HTTPException(status_code=422, detail="Authorization event omitted access token")
         if not isinstance(refresh_token, str) or not refresh_token:
+            logger.warning("Rejected Salla authorization event: refresh token missing or invalid")
             raise HTTPException(status_code=422, detail="Authorization event omitted refresh token")
         if isinstance(scope, str):
             granted_scopes = set(scope.split())
@@ -323,11 +342,13 @@ async def receive_salla_webhook(
         required_scopes = {"offline_access", "products.read", "orders.read"}
         missing_scopes = required_scopes - granted_scopes
         if missing_scopes:
+            logger.warning("Rejected Salla authorization event: missing required scopes=%s", sorted(missing_scopes))
             raise HTTPException(
                 status_code=422,
                 detail="Salla authorization is missing required scopes: " + ", ".join(sorted(missing_scopes)),
             )
-        if not isinstance(expires, (int, float)) or expires <= 0:
+        if not isinstance(expires, (int, float)) or isinstance(expires, bool) or expires <= 0:
+            logger.warning("Rejected Salla authorization event: expiry missing or invalid (type=%s)", type(expires).__name__)
             raise HTTPException(status_code=422, detail="Authorization event expiry is invalid")
         expires_at = datetime.fromtimestamp(expires, tz=timezone.utc)
         connection.granted_scopes = sorted(granted_scopes)
