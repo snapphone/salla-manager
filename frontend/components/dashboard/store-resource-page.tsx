@@ -142,7 +142,12 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
   const [jobsLoading, setJobsLoading] = useState(false);
 
   useEffect(() => {
-    if (!storeId && stores.length) setStoreId(stores[0].id);
+    if (storeId || !stores.length) return;
+    const requestedStoreId = new URLSearchParams(window.location.search).get("store_id");
+    const requestedStore = requestedStoreId
+      ? stores.find((store) => store.id === requestedStoreId)
+      : undefined;
+    setStoreId(requestedStore?.id || stores[0].id);
   }, [stores, storeId]);
 
   const selectedStore = useMemo(() => stores.find((store) => store.id === storeId), [stores, storeId]);
