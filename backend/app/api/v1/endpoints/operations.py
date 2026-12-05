@@ -22,39 +22,6 @@ def _authorize(db: Session, user: User, store_id: UUID, permission: str) -> None
         raise HTTPException(status_code=404, detail="Store not found")
 
 
-@router.get("/products")
-def list_products(
-    store_id: UUID,
-    search: str | None = Query(default=None, max_length=150),
-    limit: int = Query(default=50, ge=1, le=100),
-    offset: int = Query(default=0, ge=0, le=100000),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> dict:
-    _authorize(db, user, store_id, "products.read")
-    statement = select(Product).where(Product.store_id == store_id)
-    if search:
-        term = f"%{search.strip()}%"
-        statement = statement.where(or_(Product.name.ilike(term), Product.salla_product_id.ilike(term)))
-    statement = statement.order_by(Product.name, Product.id).offset(offset).limit(limit)
-    rows = db.scalars(statement.options(selectinload(Product.variants))).all()
-    return {
-        "items": [{
-            "id": str(row.id), "salla_product_id": row.salla_product_id,
-            "name": row.name, "description": row.description,
-            "product_type": row.product_type, "status": row.status,
-            "is_active": row.is_active,
-            "variants": [{
-                "id": str(v.id), "salla_variant_id": v.salla_variant_id,
-                "sku": v.sku, "barcode": v.barcode, "name": v.name,
-                "price": str(v.price) if v.price is not None else None,
-                "options": v.options,
-            } for v in row.variants],
-        } for row in rows],
-        "limit": limit, "offset": offset,
-    }
-
-
 @router.get("/inventory")
 def list_inventory(
     store_id: UUID,
