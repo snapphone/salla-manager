@@ -134,7 +134,7 @@ export default function StoresPage() {
                   <td className="py-4 pr-4 text-slate-600">{store.domain || "—"}</td>
                   <td className="py-4 pr-4 text-slate-600">{store.currency_code}</td>
                   <td className="py-4 pr-4"><Badge variant={store.connected === true ? "success" : store.connected === false ? "warning" : "muted"}>{store.connected === true ? "Connected" : store.connection_status === "reauthorization_required" ? "Reauthorization required" : store.connection_status === "not_connected" ? "Not connected" : store.connection_status?.replaceAll("_", " ") || "Unknown"}</Badge></td>
-                  <td className="py-4 text-right"><Link href={"/products?store_id=" + store.id} className="text-xs font-semibold text-blue-700 hover:underline">Open store</Link></td>
+                  <td className="py-4 text-right"><Link href={"/stores/" + store.id} className="text-xs font-semibold text-blue-700 hover:underline">Manage store</Link></td>
                 </tr>)}
               </tbody>
             </table>
