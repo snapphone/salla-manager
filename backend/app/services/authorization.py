@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
-from app.models import Permission, RolePermission, UserRole, UserStoreAccess
+from app.models import Permission, RolePermission, Store, UserRole, UserStoreAccess
 from app.models.user import User
 
 
@@ -15,13 +15,21 @@ def require_store_access(
     user: User,
     store_id: uuid.UUID,
 ) -> None:
-    """Raise 404 when a non-admin user cannot access the requested store.
+    """Require an active store and either platform-admin or explicit assignment.
 
-    Returning 404 rather than 403 avoids disclosing the existence of stores
-    outside the caller's assignment.
+    Returning 404 for missing/inactive/unassigned stores avoids disclosing
+    stores outside the caller's assignment. This check is centralized so
+    every endpoint using this helper gets identical lifecycle enforcement.
     """
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Inactive user")
+
+    store_is_active = db.scalar(
+        select(Store.is_active).where(Store.id == store_id)
+    )
+    if store_is_active is not True:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Store not found")
+
     if user.is_platform_admin:
         return
 
