@@ -125,10 +125,11 @@ def get_store(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Store:
-    store = _get_authorized_store(db, user, store_id, "stores.read")
-    if not store.is_active:
-        raise HTTPException(status_code=404, detail="Store not found")
-    return store
+    # Allow assigned managers to inspect inactive stores so they can reactivate them.
+    # Store operations remain hidden for inactive stores through their own endpoints.
+    return _get_authorized_store(
+        db, user, store_id, "stores.read", allow_inactive=True
+    )
 
 
 @router.patch("/{store_id}", response_model=StoreOut)
