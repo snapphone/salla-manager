@@ -1,7 +1,8 @@
 "use client";
-import { useState, type FormEvent } from "react";
+
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Plus, RefreshCw, Store as StoreIcon } from "lucide-react";
+import { Plus, RefreshCw, Search, Store as StoreIcon } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useStores } from "@/hooks/use-stores";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Input } from "@/components/ui/input";
+
+type ConnectionFilter = "all" | "connected" | "not_connected" | "reauthorization_required";
 
 export default function StoresPage() {
   const { stores, isLoading, error, refresh } = useStores();
@@ -21,6 +24,27 @@ export default function StoresPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [connectionFilter, setConnectionFilter] = useState<ConnectionFilter>("all");
+
+  const connectionCounts = useMemo(() => ({
+    connected: stores.filter((store) => store.connected === true).length,
+    notConnected: stores.filter((store) => store.connection_status === "not_connected").length,
+    reauthorization: stores.filter((store) => store.connection_status === "reauthorization_required").length,
+  }), [stores]);
+
+  const filteredStores = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return stores.filter((store) => {
+      const matchesSearch = !query || [store.name, store.salla_store_id, store.domain]
+        .some((value) => value?.toLocaleLowerCase().includes(query));
+      const matchesConnection = connectionFilter === "all"
+        || (connectionFilter === "connected" && store.connected === true)
+        || (connectionFilter === "not_connected" && store.connection_status === "not_connected")
+        || (connectionFilter === "reauthorization_required" && store.connection_status === "reauthorization_required");
+      return matchesSearch && matchesConnection;
+    });
+  }, [stores, search, connectionFilter]);
 
   async function createStore(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,16 +99,36 @@ export default function StoresPage() {
           <p className="mt-3 text-[11px] text-slate-400">Salla authorization can also create the store record automatically when the merchant installs your app.</p>
         </CardContent>
       </Card>
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <Card><CardContent className="py-4"><p className="text-xs font-medium text-slate-500">Connected stores</p><p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{connectionCounts.connected}</p></CardContent></Card>
+        <Card><CardContent className="py-4"><p className="text-xs font-medium text-slate-500">Not connected</p><p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{connectionCounts.notConnected}</p></CardContent></Card>
+        <Card><CardContent className="py-4"><p className="text-xs font-medium text-slate-500">Reauthorization required</p><p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{connectionCounts.reauthorization}</p></CardContent></Card>
+      </div>
+
       <Card><CardContent className="pt-5">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="text-sm font-semibold text-slate-900">Store directory</h2><p className="mt-1 text-xs text-slate-500">{filteredStores.length} of {stores.length} stores</p></div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative sm:w-64"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><Input aria-label="Search stores" className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, merchant ID, domain" /></div>
+            <select aria-label="Filter by connection" value={connectionFilter} onChange={(event) => setConnectionFilter(event.target.value as ConnectionFilter)} className="h-10 rounded-lg border border-border bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+              <option value="all">All connections</option>
+              <option value="connected">Connected</option>
+              <option value="not_connected">Not connected</option>
+              <option value="reauthorization_required">Reauthorization required</option>
+            </select>
+          </div>
+        </div>
         {error ? <div className="py-10 text-center text-sm text-slate-500">Store records could not be loaded.</div> : isLoading ? <div className="py-14 text-center text-sm text-slate-400">Loading stores…</div> :
           stores.length === 0 ? <EmptyState icon={StoreIcon} title="No stores found" description="When a Salla store is authorized or assigned to your account, it will appear here." /> :
+          filteredStores.length === 0 ? <div className="py-12 text-center"><p className="text-sm font-medium text-slate-700">No matching stores</p><p className="mt-1 text-xs text-slate-500">Try another search term or connection filter.</p><Button className="mt-3" variant="secondary" size="sm" onClick={() => { setSearch(""); setConnectionFilter("all"); }}>Clear filters</Button></div> :
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead><tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                 <th className="pb-3 pr-4">Store name</th><th className="pb-3 pr-4">Salla merchant ID</th><th className="pb-3 pr-4">Domain</th><th className="pb-3 pr-4">Currency</th><th className="pb-3 pr-4">Connection</th><th className="pb-3"> </th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
-                {stores.map((store) => <tr key={store.id}>
+                {filteredStores.map((store) => <tr key={store.id}>
                   <td className="py-4 pr-4 font-semibold text-slate-800">{store.name}</td>
                   <td className="py-4 pr-4 font-mono text-xs text-slate-500">{store.salla_store_id || "—"}</td>
                   <td className="py-4 pr-4 text-slate-600">{store.domain || "—"}</td>
