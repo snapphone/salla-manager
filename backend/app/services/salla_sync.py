@@ -339,12 +339,22 @@ def _upsert_customer(db: Session, store_id, raw: dict) -> Customer | None:
     return customer
 
 
+def _has_effective_scope(granted_scopes: list[str] | None, required_scope: str) -> bool:
+    """Treat a matching read_write scope as granting its corresponding read scope."""
+    scopes = set(granted_scopes or [])
+    if required_scope in scopes:
+        return True
+    if required_scope.endswith(".read"):
+        return f"{required_scope[:-len('.read')]}.read_write" in scopes
+    return False
+
+
 def _sync_customers(db: Session, job: SyncJob) -> int:
     connection = db.scalar(select(StoreConnection).where(
         StoreConnection.store_id == job.store_id,
         StoreConnection.provider == "salla",
     ))
-    if connection is None or "customers.read" not in (connection.granted_scopes or []):
+    if connection is None or not _has_effective_scope(connection.granted_scopes, "customers.read"):
         job.cursor = {"resource": "customers", "skipped": "customers.read scope not granted"}
         db.add(SyncLog(
             store_id=job.store_id,
