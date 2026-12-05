@@ -6,6 +6,7 @@ are idempotently recorded without retaining plaintext access/refresh tokens.
 """
 import hashlib
 import json
+import logging
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -29,6 +30,7 @@ from app.services.authorization import require_permission
 
 router = APIRouter(prefix="/webhooks", tags=["Salla webhooks"])
 MAX_WEBHOOK_BYTES = 1_048_576
+logger = logging.getLogger(__name__)
 
 
 def _merchant_id(payload: dict) -> str:
@@ -192,6 +194,11 @@ async def receive_salla_webhook(
 
     strategy = request.headers.get("x-salla-security-strategy", "")
     if strategy.lower() != "signature":
+        # Never log request bodies, signatures, credentials, or authorization headers.
+        logger.warning(
+            "Rejected Salla webhook security strategy: strategy=%r",
+            strategy[:40],
+        )
         raise HTTPException(status_code=401, detail="Unsupported Salla webhook security strategy")
 
     chunks: list[bytes] = []
@@ -208,10 +215,21 @@ async def receive_salla_webhook(
     accepted_secrets = [secret.get_secret_value()]
     if settings.salla_webhook_secret_previous is not None:
         accepted_secrets.append(settings.salla_webhook_secret_previous.get_secret_value())
-    if not any(
+    signature_matches = [
         verify_salla_signature(raw_body, signature, candidate)
         for candidate in accepted_secrets
-    ):
+    ]
+    if not any(signature_matches):
+        # Diagnostic metadata only: no secret, signature, body, or token is logged.
+        logger.warning(
+            "Rejected Salla webhook signature: strategy=%r signature_present=%s "
+            "signature_length=%d body_size=%d configured_secret_count=%d",
+            strategy[:40],
+            bool(signature),
+            len(signature),
+            len(raw_body),
+            len(accepted_secrets),
+        )
         raise HTTPException(status_code=401, detail="Invalid Salla webhook signature")
 
     try:
