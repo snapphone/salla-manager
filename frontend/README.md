@@ -13,9 +13,32 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The default API URL is http://localhost:18088/api/v1; keep the same hostname (localhost) on both sides so the development refresh cookie remains same-site.
+Open http://localhost:3000. For local development, set `NEXT_PUBLIC_API_BASE_URL` in `.env.local` to the API base URL reachable by the browser, for example `http://localhost:18088/api/v1`.
 
-For another API host, set `NEXT_PUBLIC_API_BASE_URL` in `.env.local`. Never place API keys, OAuth secrets, or Salla tokens in frontend environment variables.
+Never place API keys, OAuth secrets, or Salla tokens in frontend environment variables.
+
+## Production with Docker Compose
+
+The production image uses a multi-stage Docker build and Next.js standalone output. The frontend is published only on the VPS loopback interface at `127.0.0.1:3001`; Nginx should proxy dashboard routes to this port and `/api/v1/` to the FastAPI service at `127.0.0.1:18088`.
+
+The public API base is compiled into the frontend image as `/api/v1`, keeping browser requests same-origin and allowing the backend HttpOnly refresh cookie to work without cross-origin configuration.
+
+From the repository root:
+
+```bash
+docker compose build frontend
+docker compose up -d --no-deps frontend
+docker compose ps frontend
+docker compose logs --tail=100 frontend
+```
+
+For subsequent frontend code changes, pull or update the `dev` branch and run:
+
+```bash
+docker compose up -d --build --no-deps frontend
+```
+
+This rebuilds and replaces only the frontend container. It does not recreate PostgreSQL, API, or worker containers. Do not use `docker compose down` as part of routine frontend deployment.
 
 ## Authentication design
 
@@ -25,15 +48,11 @@ For another API host, set `NEXT_PUBLIC_API_BASE_URL` in `.env.local`. Never plac
 - A single-flight refresh request prevents parallel 401 responses from rotating the same refresh cookie concurrently.
 - Every store-scoped page calls the protected backend API; frontend visibility is not an authorization boundary.
 
-## API CORS
+## API routing and security
 
-The FastAPI service defaults to local origins `http://localhost:3000` and `http://127.0.0.1:3000`. For a deployed dashboard on another origin, set `CORS_ORIGINS` in the API environment to a JSON array of exact origins, for example:
+Keep the dashboard and API on the same origin. Configure Nginx so `/api/v1/` proxies to FastAPI and all other dashboard paths proxy to `127.0.0.1:3001`. Do not expose the frontend or API host ports publicly; both Compose port bindings use loopback.
 
-```dotenv
-CORS_ORIGINS=["https://dashboard.example.com"]
-```
-
-Do not use a wildcard origin with credentialed cookies. Keep the dashboard and API on the same site when possible so the HttpOnly refresh cookie can be sent with credentialed requests.
+Never use wildcard CORS origins with credentialed cookies. Never put API keys, OAuth secrets, or Salla tokens in frontend environment variables.
 
 ## Current dashboard scope
 
