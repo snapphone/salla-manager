@@ -2,7 +2,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -17,11 +17,18 @@ router = APIRouter(prefix="/stores/{store_id}/inventory", tags=["inventory"])
 class InventoryAdjustmentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    quantity_delta: int = Field(ge=-1_000_000, le=1_000_000, ne=0)
+    quantity_delta: int = Field(ge=-1_000_000, le=1_000_000)
     reason: str = Field(min_length=3, max_length=100)
     note: str | None = Field(default=None, max_length=2000)
     reference_type: str | None = Field(default=None, max_length=80)
     reference_id: str | None = Field(default=None, max_length=150)
+
+    @field_validator("quantity_delta")
+    @classmethod
+    def quantity_delta_must_not_be_zero(cls, value: int) -> int:
+        if value == 0:
+            raise ValueError("quantity_delta must not be zero")
+        return value
 
 
 @router.post("/{variant_id}/adjustments", status_code=status.HTTP_201_CREATED)
