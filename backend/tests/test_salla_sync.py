@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.services.salla_sync import _data_rows, _decimal, _integer, _parse_remote_date
+from app.services.salla_sync import _data_rows, _decimal, _has_effective_scope, _integer, _parse_remote_date
 
 
 def test_salla_page_payload_requires_data_list() -> None:
@@ -43,3 +43,16 @@ def test_remote_datetime_respects_merchant_timezone() -> None:
     assert value is not None
     assert value.tzinfo == timezone.utc
     assert value.hour == 9
+
+
+
+def test_read_write_customer_scope_grants_read_access() -> None:
+    assert _has_effective_scope(["offline_access", "customers.read_write"], "customers.read")
+
+
+def test_unrelated_read_write_scope_does_not_grant_customer_read() -> None:
+    assert not _has_effective_scope(["offline_access", "products.read_write"], "customers.read")
+
+
+def test_exact_customer_read_scope_is_accepted() -> None:
+    assert _has_effective_scope(["customers.read"], "customers.read")
