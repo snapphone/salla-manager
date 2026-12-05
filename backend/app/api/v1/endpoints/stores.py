@@ -54,9 +54,20 @@ def _audit(db: Session, *, actor: User, request: Request, store_id: UUID,
     ))
 
 
-def _get_authorized_store(db: Session, user: User, store_id: UUID, permission: str) -> Store:
+def _get_authorized_store(
+    db: Session,
+    user: User,
+    store_id: UUID,
+    permission: str,
+    *,
+    allow_inactive: bool = False,
+) -> Store:
     require_store_permission(
-        db, user=user, store_id=store_id, permission_key=permission
+        db,
+        user=user,
+        store_id=store_id,
+        permission_key=permission,
+        allow_inactive=allow_inactive,
     )
     store = db.get(Store, store_id)
     if store is None:
@@ -128,7 +139,11 @@ def update_store(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Store:
-    store = _get_authorized_store(db, user, store_id, "stores.manage")
+    # Managers must be able to reactivate a store they are assigned to.
+    # All other endpoints continue hiding inactive stores by default.
+    store = _get_authorized_store(
+        db, user, store_id, "stores.manage", allow_inactive=True
+    )
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         return store
