@@ -1,0 +1,241 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { ArrowLeft, ExternalLink, RefreshCw, Save, Store as StoreIcon } from "lucide-react";
+import { useParams } from "next/navigation";
+import { PageHeading } from "@/components/dashboard/page-heading";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/components/providers/auth-provider";
+
+type StoreRecord = {
+  id: string;
+  name: string;
+  salla_store_id: string | null;
+  domain: string | null;
+  currency_code: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+type StoreConnection = {
+  store_id: string;
+  connection_id?: string;
+  provider?: string;
+  external_account_id?: string | null;
+  connected: boolean;
+  status: string;
+  granted_scopes?: string[];
+  access_token_expires_at?: string | null;
+};
+
+function formatDate(value?: string | null) {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Not available" : new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+export default function StoreDetailsPage() {
+  const params = useParams<{ storeId: string }>();
+  const storeId = params.storeId;
+  const { apiFetch } = useAuth();
+  const [store, setStore] = useState<StoreRecord | null>(null);
+  const [connection, setConnection] = useState<StoreConnection | null>(null);
+  const [name, setName] = useState("");
+  const [domain, setDomain] = useState("");
+  const [currency, setCurrency] = useState("SAR");
+  const [isActive, setIsActive] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    if (!storeId) return;
+    setLoading(true);
+    setError("");
+    try {
+      const [storeResponse, connectionResponse] = await Promise.all([
+        apiFetch("/stores/" + encodeURIComponent(storeId), { cache: "no-store" }),
+        apiFetch("/stores/" + encodeURIComponent(storeId) + "/connection", { cache: "no-store" }),
+      ]);
+      if (!storeResponse.ok) {
+        let message = "Unable to load store (" + storeResponse.status + ")";
+        try { const payload = (await storeResponse.json()) as { detail?: string }; message = payload.detail || message; } catch {}
+        throw new Error(message);
+      }
+      const record = (await storeResponse.json()) as StoreRecord;
+      setStore(record);
+      setName(record.name);
+      setDomain(record.domain || "");
+      setCurrency(record.currency_code);
+      setIsActive(record.is_active);
+      if (connectionResponse.ok) {
+        setConnection((await connectionResponse.json()) as StoreConnection);
+      } else {
+        setConnection(null);
+      }
+    } catch (cause) {
+      setStore(null);
+      setConnection(null);
+      setError(cause instanceof Error ? cause.message : "Unable to load store");
+    } finally {
+      setLoading(false);
+    }
+  }, [apiFetch, storeId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function saveStore(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!store) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await apiFetch("/stores/" + encodeURIComponent(store.id), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          domain: domain.trim(),
+          currency_code: currency.trim().toUpperCase(),
+          is_active: isActive,
+        }),
+      });
+      if (!response.ok) {
+        let message = "Unable to update store (" + response.status + ")";
+        try { const payload = (await response.json()) as { detail?: string }; message = payload.detail || message; } catch {}
+        throw new Error(message);
+      }
+      const updated = (await response.json()) as StoreRecord;
+      setStore(updated);
+      setName(updated.name);
+      setDomain(updated.domain || "");
+      setCurrency(updated.currency_code);
+      setIsActive(updated.is_active);
+      setNotice("Store details saved successfully.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update store");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const connectionLabel = connection?.connected
+    ? "Connected"
+    : connection?.status === "reauthorization_required"
+      ? "Reauthorization required"
+      : connection?.status === "not_connected"
+        ? "Not connected"
+        : connection?.status?.replaceAll("_", " ") || "Unknown";
+
+  return (
+    <>
+      <PageHeading
+        eyebrow="Store management"
+        title={store?.name || "Store details"}
+        description="Review store configuration and its Salla authorization status."
+        action={
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => void load()} disabled={loading}>
+              <RefreshCw className="size-4" /> Refresh
+            </Button>
+            <Button variant="secondary" asChild={false}>
+              <Link href="/stores"><ArrowLeft className="size-4" /> Back to stores</Link>
+            </Button>
+          </div>
+        }
+      />
+
+      {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
+      {notice ? <div role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div> : null}
+
+      {loading ? (
+        <div className="py-16 text-center text-sm text-slate-400">Loading store details…</div>
+      ) : !store ? (
+        <Card><CardContent className="py-12 text-center">
+          <StoreIcon className="mx-auto mb-3 size-8 text-slate-300" />
+          <p className="text-sm font-semibold text-slate-800">Store unavailable</p>
+          <p className="mt-1 text-xs text-slate-500">The store may not exist, may be inactive, or your account may not have access.</p>
+          <Link href="/stores" className="mt-4 inline-block text-sm font-semibold text-blue-700 hover:underline">Return to stores</Link>
+        </CardContent></Card>
+      ) : (
+        <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+          <Card>
+            <CardHeader>
+              <CardTitle>Store configuration</CardTitle>
+              <p className="text-xs text-slate-500">Changes are saved to the central store record and audited by the backend.</p>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={saveStore} className="space-y-4">
+                <div>
+                  <label htmlFor="detail-store-name" className="mb-1.5 block text-xs font-medium text-slate-600">Store name</label>
+                  <Input id="detail-store-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={200} />
+                </div>
+                <div>
+                  <label htmlFor="detail-store-domain" className="mb-1.5 block text-xs font-medium text-slate-600">Store domain</label>
+                  <Input id="detail-store-domain" value={domain} onChange={(event) => setDomain(event.target.value)} maxLength={255} placeholder="store.salla.sa" />
+                </div>
+                <div>
+                  <label htmlFor="detail-store-currency" className="mb-1.5 block text-xs font-medium text-slate-600">Currency code</label>
+                  <Input id="detail-store-currency" value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3} required />
+                  <p className="mt-1 text-[11px] text-slate-400">Use a three-letter ISO currency code, for example SAR.</p>
+                </div>
+                <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-3 text-sm text-slate-700">
+                  <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="size-4 rounded border-slate-300 accent-blue-600" />
+                  Store is active
+                </label>
+                <Button type="submit" disabled={saving || !name.trim() || currency.trim().length !== 3}>
+                  <Save className="size-4" /> {saving ? "Saving…" : "Save changes"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <div className="space-y-5">
+            <Card>
+              <CardHeader><div className="flex items-center justify-between gap-3"><CardTitle>Salla connection</CardTitle><Badge variant={connection?.connected ? "success" : connection?.status === "reauthorization_required" ? "warning" : "muted"}>{connectionLabel}</Badge></div></CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Merchant ID</span><span className="break-all text-right font-mono text-xs text-slate-700">{store.salla_store_id || "—"}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">External account</span><span className="break-all text-right font-mono text-xs text-slate-700">{connection?.external_account_id || "—"}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Token expires</span><span className="text-right text-xs text-slate-700">{formatDate(connection?.access_token_expires_at)}</span></div>
+                <div className="border-t border-slate-100 pt-3">
+                  <p className="mb-2 text-xs font-medium text-slate-500">Granted scopes</p>
+                  {connection?.granted_scopes?.length ? <div className="flex flex-wrap gap-1.5">{connection.granted_scopes.map((scope) => <Badge key={scope} variant="muted">{scope}</Badge>)}</div> : <p className="text-xs text-slate-400">No scopes reported.</p>}
+                </div>
+                <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-500">Credentials are never displayed here. Reauthorization and disconnection actions will be enabled only after their secure OAuth workflows are verified.</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle>Record information</CardTitle></CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Store ID</span><span className="break-all text-right font-mono text-[11px] text-slate-600">{store.id}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Created</span><span className="text-right text-xs text-slate-700">{formatDate(store.created_at)}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Last updated</span><span className="text-right text-xs text-slate-700">{formatDate(store.updated_at)}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Record status</span><Badge variant={store.is_active ? "success" : "muted"}>{store.is_active ? "Active" : "Inactive"}</Badge></div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle>Store operations</CardTitle><p className="text-xs text-slate-500">Open a workspace module to manage this store's data.</p></CardHeader>
+              <CardContent className="grid gap-2 sm:grid-cols-2">
+                <Link href={"/products?store_id=" + store.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Products <ExternalLink className="size-3.5 text-slate-400" /></Link>
+                <Link href={"/inventory?store_id=" + store.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Inventory <ExternalLink className="size-3.5 text-slate-400" /></Link>
+                <Link href={"/orders?store_id=" + store.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Orders <ExternalLink className="size-3.5 text-slate-400" /></Link>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
