@@ -71,3 +71,21 @@ def test_unassigned_user_receives_not_found_for_active_store():
         require_store_access(db, user=user(), store_id=uuid.uuid4())
     assert exc.value.status_code == 404
     assert len(db.statements) == 2
+
+
+def test_assigned_user_can_manage_inactive_store_when_explicitly_allowed():
+    db = ScalarSequence(False, True)
+    require_store_access(
+        db,
+        user=user(),
+        store_id=uuid.uuid4(),
+        allow_inactive=True,
+    )
+    assert len(db.statements) == 2
+
+
+def test_inactive_store_remains_hidden_without_explicit_lifecycle_override():
+    db = ScalarSequence(False)
+    with pytest.raises(HTTPException) as exc:
+        require_store_access(db, user=user(platform_admin=True), store_id=uuid.uuid4())
+    assert exc.value.status_code == 404
