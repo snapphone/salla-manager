@@ -69,7 +69,7 @@ export default function AnalyticsPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Insights" title="Analytics" description="Verified operational metrics from synchronized records. Order totals are separated by currency; values are never combined across currencies." action={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button>} />
+      <PageHeading eyebrow="Insights" title="Analytics" description="Verified operational metrics from synchronized records. Order totals are separated by currency; values are never combined across currencies. The date range filters orders; customers, products, and inventory are current snapshots." action={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button>} />
       <Card className="mb-5"><CardContent className="grid gap-3 pt-5 md:grid-cols-[1.2fr_1fr_1fr_auto] md:items-end">
         <div><label htmlFor="analytics-store" className="mb-2 block text-xs font-semibold text-slate-600">Store scope</label>
           <Select id="analytics-store" multiple size={Math.min(5, Math.max(2, stores.length))} className="h-auto min-h-10 w-full py-2" value={selectedStoreIds} onChange={(event) => setSelectedStoreIds(Array.from(event.target.selectedOptions, (option) => option.value).filter(Boolean))} disabled={storesLoading || !stores.length}>
