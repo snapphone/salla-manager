@@ -58,8 +58,8 @@ export default function LoginPage() {
           <p className="mt-6 max-w-lg text-base leading-8 text-slate-300">{t("heroDescription")}</p>
         </div>
         <div className="text-xs text-slate-500">{t("internalPlatform")}</div>
-        <div className="absolute -right-24 top-1/3 size-96 rounded-full border border-white/10" />
-        <div className="absolute -right-8 top-[42%] size-64 rounded-full border border-blue-300/20" />
+        <div className="absolute -end-24 top-1/3 size-96 rounded-full border border-white/10" />
+        <div className="absolute -end-8 top-[42%] size-64 rounded-full border border-blue-300/20" />
       </section>
 
       <section className="relative flex items-center justify-center px-4 py-16 sm:px-6 sm:py-12">
