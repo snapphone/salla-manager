@@ -17,6 +17,7 @@ from app.api.v1.endpoints.inventory import router as inventory_router
 from app.api.v1.endpoints.products import router as products_router
 from app.api.v1.endpoints.orders import router as orders_router
 from app.api.v1.endpoints.customers import router as customers_router
+from app.api.v1.endpoints.agent import router as agent_router
 from app.core.config import settings
 from app.core.database import engine
 
@@ -39,6 +40,7 @@ app.include_router(inventory_router, prefix="/api/v1")
 app.include_router(products_router, prefix="/api/v1")
 app.include_router(orders_router, prefix="/api/v1")
 app.include_router(customers_router, prefix="/api/v1")
+app.include_router(agent_router, prefix="/api/v1")
 
 app.add_middleware(
     CORSMiddleware,
