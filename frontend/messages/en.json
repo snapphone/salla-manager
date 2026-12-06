@@ -281,7 +281,8 @@
       "orderCount": "orders",
       "ordersByStatus": "Orders by status",
       "statusDistribution": "Status distribution from Salla order records",
-      "noOrders": "No orders in this period."
+      "noOrders": "No orders in this period.",
+      "allStores": "All stores"
     },
     "ActivityPage": {
       "eyebrow": "Administration",
@@ -339,7 +340,8 @@
       "refresh": "Refresh",
       "allowedStores": "Allowed stores",
       "noAccessibleStores": "No accessible stores found.",
-      "storesCountLabel": "Stores: {count}"
+      "storesCountLabel": "Stores: {count}",
+      "unableLoadStores": "Unable to load stores."
     },
     "SettingsPage": {
       "eyebrow": "Administration",
