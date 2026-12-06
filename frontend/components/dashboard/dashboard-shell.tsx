@@ -17,26 +17,26 @@ import { cn } from "@/lib/utils";
 type NavItem = { label: string; href: string; icon: LucideIcon };
 
 const primaryNav: NavItem[] = [
-  { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Stores", href: "/stores", icon: Store },
+  { label: "overview", href: "/dashboard", icon: LayoutDashboard },
+  { label: "stores", href: "/stores", icon: Store },
 ];
 const operationsNav: NavItem[] = [
-  { label: "Products", href: "/products", icon: Package },
-  { label: "Inventory", href: "/inventory", icon: Warehouse },
-  { label: "Orders", href: "/orders", icon: ShoppingBag },
-  { label: "Customers", href: "/customers", icon: Users },
-  { label: "Analytics", href: "/analytics", icon: BarChart3 },
+  { label: "products", href: "/products", icon: Package },
+  { label: "inventory", href: "/inventory", icon: Warehouse },
+  { label: "orders", href: "/orders", icon: ShoppingBag },
+  { label: "customers", href: "/customers", icon: Users },
+  { label: "analytics", href: "/analytics", icon: BarChart3 },
 ];
 const administrationNav: NavItem[] = [
-  { label: "Team", href: "/team", icon: Boxes },
-  { label: "Activity logs", href: "/activity", icon: Activity },
-  { label: "Settings", href: "/settings", icon: Settings },
+  { label: "team", href: "/team", icon: Boxes },
+  { label: "activityLogs", href: "/activity", icon: Activity },
+  { label: "settings", href: "/settings", icon: Settings },
 ];
 const pageTitles: Record<string, string> = {
-  "/dashboard": "Overview", "/stores": "Stores", "/products": "Products",
-  "/inventory": "Inventory", "/orders": "Orders", "/customers": "Customers",
-  "/analytics": "Analytics", "/team": "Team & permissions",
-  "/activity": "Activity logs", "/settings": "Settings",
+  "/dashboard": "overview", "/stores": "stores", "/products": "products",
+  "/inventory": "inventory", "/orders": "orders", "/customers": "customers",
+  "/analytics": "analytics", "/team": "teamPermissions",
+  "/activity": "activityLogs", "/settings": "settings",
 };
 
 function NavigationGroup({
@@ -67,7 +67,7 @@ function NavigationGroup({
             >
               <Icon className={cn("size-[17px] shrink-0 transition-colors",
                 active ? "text-blue-300" : "text-slate-500 group-hover:text-slate-300")} />
-              <span>{t(item.label === "Overview" ? "overview" : item.label === "Stores" ? "stores" : item.label === "Products" ? "products" : item.label === "Inventory" ? "inventory" : item.label === "Orders" ? "orders" : item.label === "Customers" ? "customers" : item.label === "Analytics" ? "analytics" : item.label === "Team" ? "team" : "activityLogs")}</span>
+              <span>{t(item.label)}</span>
               {active ? <span className="ms-auto size-1.5 rounded-full bg-blue-300" /> : null}
             </Link>
           );
@@ -83,7 +83,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const t = useTranslations("Dashboard");
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const pageTitle = t(pageTitles[pathname] === "Overview" ? "overview" : pageTitles[pathname] === "Stores" ? "stores" : pageTitles[pathname] === "Products" ? "products" : pageTitles[pathname] === "Inventory" ? "inventory" : pageTitles[pathname] === "Orders" ? "orders" : pageTitles[pathname] === "Customers" ? "customers" : pageTitles[pathname] === "Analytics" ? "analytics" : pageTitles[pathname] === "Team & permissions" ? "teamPermissions" : pageTitles[pathname] === "Activity logs" ? "activityLogs" : "settings");
+  const pageTitle = t(pageTitles[pathname] ?? "workspace");
   const closeMobile = () => setMobileOpen(false);
 
   return (
@@ -129,7 +129,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-slate-200">{user?.full_name}</p>
               <p className="truncate text-[10px] text-slate-500">
-                {user?.is_platform_admin ? t(user?.is_platform_admin ? "superAdmin" : "staffAccount")}
+                {t(user?.is_platform_admin ? "superAdmin" : "staffAccount")}
               </p>
             </div>
             <ChevronDown aria-hidden="true" className="size-3.5 text-slate-500" />
@@ -165,7 +165,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <p className="text-xs font-semibold text-slate-800">{user?.full_name}</p>
               <p className="text-[10px] text-slate-500">{user?.email}</p>
             </div>
-            <div aria-label={user?.full_name ? "Signed in as " + user.full_name : "Signed in"}
+            <div aria-label={user?.full_name ? `${t("signedIn")}: ${user.full_name}` : t("signedIn")}
               className="flex size-9 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700 ring-2 ring-blue-100">
               {user?.full_name.slice(0, 1).toUpperCase() || "U"}
             </div>
