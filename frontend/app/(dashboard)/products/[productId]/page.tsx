@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowLeft, Package, RefreshCw } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -42,6 +42,8 @@ type ProductDetail = {
 };
 
 export default function ProductDetailsPage() {
+  const locale = useLocale();
+  const dateLocale = locale === "ar" ? "ar-SA" : "en-US";
   const t = useTranslations("UI.ProductDetail");
   const common = useTranslations("UI.Common");
   const params = useParams<{ productId: string }>();
@@ -126,7 +128,7 @@ export default function ProductDetailsPage() {
                 <div><p className="text-xs text-slate-400">{t("productType")}</p><p className="mt-1 text-sm text-slate-700">{product.product_type || "—"}</p></div>
                 <div><p className="text-xs text-slate-400">{t("status")}</p><div className="mt-1"><Badge variant={product.is_active ? "success" : "muted"}>{product.status === "active" ? common("active") : product.status === "inactive" ? common("inactive") : product.status === "hidden" ? common("hidden") : product.status || (product.is_active ? common("active") : common("inactive"))}</Badge></div></div>
                 <div><p className="text-xs text-slate-400">{t("variants")}</p><p className="mt-1 text-sm font-semibold text-slate-800">{product.variants.length}</p></div>
-                <div><p className="text-xs text-slate-400">{t("lastUpdated")}</p><p className="mt-1 text-sm text-slate-700">{formatDate(product.updated_at)}</p></div>
+                <div><p className="text-xs text-slate-400">{t("lastUpdated")}</p><p className="mt-1 text-sm text-slate-700">{formatDate(product.updated_at, dateLocale)}</p></div>
                 {product.description ? <div className="sm:col-span-2"><p className="text-xs text-slate-400">{t("descriptionLabel")}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{product.description}</p></div> : null}
               </CardContent>
             </Card>
@@ -150,7 +152,7 @@ export default function ProductDetailsPage() {
                   <td className="py-3 pr-4 font-medium text-slate-800">{variant.name || Object.values(variant.options || {}).map(String).join(" · ") || t("defaultVariant")}</td>
                   <td className="py-3 pr-4 font-mono text-xs text-slate-600">{variant.sku || "—"}</td>
                   <td className="py-3 pr-4 font-mono text-xs text-slate-600">{variant.barcode || "—"}</td>
-                  <td className="py-3 pr-4">{variant.price ? formatCurrency(variant.price, selectedStore?.currency_code || "SAR") : "—"}</td>
+                  <td className="py-3 pr-4">{variant.price ? formatCurrency(variant.price, selectedStore?.currency_code || "SAR", dateLocale) : "—"}</td>
                   <td className="py-3 pr-4">{variant.inventory?.is_unlimited ? <Badge variant="success">{t("unlimited")}</Badge> : variant.inventory?.quantity ?? "—"}</td>
                   <td className="py-3 pr-4">{variant.inventory?.reserved_quantity ?? "—"}</td>
                   <td className="py-3">{variant.inventory?.is_unlimited ? "—" : variant.inventory?.available_quantity ?? "—"}</td>
