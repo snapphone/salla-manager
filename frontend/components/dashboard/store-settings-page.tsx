@@ -138,7 +138,7 @@ export function StoreSettingsPage() {
                 <Input id="setting-key" value={newKey || selectedKey} onChange={(event) => { setNewKey(event.target.value); setNotice(""); }} placeholder={t("keyPlaceholder")} required maxLength={120} />
               </div>
               <div><label htmlFor="setting-value" className="mb-1.5 block text-xs font-medium text-slate-600">{t("jsonValue")}</label>
-                <textarea id="setting-value" value={valueText} onChange={(event) => setValueText(event.target.value)} rows={12} spellCheck={false} className="w-full rounded-lg border border-border bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-100 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" />
+                <textarea id="setting-value" dir="ltr" value={valueText} onChange={(event) => setValueText(event.target.value)} rows={12} spellCheck={false} className="w-full rounded-lg border border-border bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-100 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" />
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={saving || !storeId}><Save className="size-4" /> {saving ? common("saving") : t("saveSetting")}</Button>
