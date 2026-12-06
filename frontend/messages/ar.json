@@ -242,7 +242,8 @@
       "searchPlaceholder": "بحث…",
       "storeOperations": "عمليات المتجر",
       "filterOrderStatus": "تصفية حسب حالة الطلب…",
-      "pageRecords": "سجلات في هذه الصفحة"
+      "pageRecords": "سجلات في هذه الصفحة",
+      "currency": "العملة"
     },
     "AnalyticsPage": {
       "eyebrow": "الرؤى",
@@ -331,7 +332,8 @@
       "permissionDenied": "ليس لديك صلاحية إدارة مفاتيح API.",
       "unableLoad": "تعذر تحميل مفاتيح API.",
       "unableCreate": "تعذر إنشاء مفتاح API.",
-      "actionFailed": "فشل تنفيذ الإجراء."
+      "actionFailed": "فشل تنفيذ الإجراء.",
+      "refresh": "تحديث"
     },
     "SettingsPage": {
       "eyebrow": "الإدارة",
@@ -440,7 +442,8 @@
       "defaultVariant": "المتغير الافتراضي",
       "noVariants": "لا توجد متغيرات متاحة لهذا المنتج.",
       "storeRequired": "يلزم تحديد سياق متجر. ارجع إلى المنتجات وحدد متجراً.",
-      "unableLoad": "تعذر تحميل تفاصيل المنتج"
+      "unableLoad": "تعذر تحميل تفاصيل المنتج",
+      "variant": "المتغير"
     },
     "StoreDetail": {
       "eyebrow": "إدارة المتجر",
@@ -480,7 +483,8 @@
       "orders": "الطلبات",
       "saved": "تم حفظ تفاصيل المتجر بنجاح.",
       "unableLoad": "تعذر تحميل المتجر",
-      "unableUpdate": "تعذر تحديث المتجر"
+      "unableUpdate": "تعذر تحديث المتجر",
+      "notAvailable": "غير متاح"
     }
   }
 }
