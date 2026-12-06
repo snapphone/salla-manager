@@ -58,7 +58,7 @@ export default function DashboardPage() {
     } finally {
       setAnalyticsLoading(false);
     }
-  }, [apiFetch]);
+  }, [apiFetch, t]);
 
   useEffect(() => {
     void loadAnalytics();
