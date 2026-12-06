@@ -79,7 +79,7 @@ const configs: Record<ResourceKey, {
       { key: "salla_order_id", label: "orderId" },
       { key: "status", label: "status" },
       { key: "total_amount", label: "total" },
-      { key: "currency_code", label: "Currency" },
+      { key: "currency_code", label: "currency" },
       { key: "placed_at", label: "placedAt" },
     ],
   },
@@ -107,7 +107,7 @@ function renderCell(row: Row, key: string, currency: string, translate: (key: st
     return <span className="text-slate-600">{variants.length} <span className="text-xs text-slate-400">{sku?.sku ? "· " + sku.sku : ""}</span></span>;
   }
   if (key === "is_unlimited") {
-    return value ? <Badge variant="success">Unlimited</Badge> : <Badge variant="muted">Tracked</Badge>;
+    return value ? <Badge variant="success">{translate("unlimited")}</Badge> : <Badge variant="muted">{translate("tracked")}</Badge>;
   }
   if (key === "status") {
     return <Badge variant={String(value).toLowerCase().includes("cancel") ? "danger" : "muted"}>{String(value ?? "—")}</Badge>;
@@ -119,7 +119,7 @@ function renderCell(row: Row, key: string, currency: string, translate: (key: st
     return <span className="text-slate-500">{formatDate(typeof value === "string" ? value : null)}</span>;
   }
   if (key === "available_quantity" && value === null && row.is_unlimited) {
-    return <Badge variant="success">Unlimited</Badge>;
+    return <Badge variant="success">{translate("unlimited")}</Badge>;
   }
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? translate("yes") : translate("no");
@@ -216,7 +216,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
     let active = true;
     setMovementsLoading(true);
     void apiFetch("/stores/" + storeId + "/inventory/movements?limit=10", { cache: "no-store" })
-      .then(async (response) => { if (!response.ok) throw new Error("Unable to load movements"); const payload = (await response.json()) as { items?: InventoryMovementRecord[] }; if (active) setMovements(Array.isArray(payload.items) ? payload.items : []); })
+      .then(async (response) => { if (!response.ok) throw new Error(t("unableLoadRecords")); const payload = (await response.json()) as { items?: InventoryMovementRecord[] }; if (active) setMovements(Array.isArray(payload.items) ? payload.items : []); })
       .catch(() => { if (active) setMovements([]); })
       .finally(() => { if (active) setMovementsLoading(false); });
     return () => { active = false; };
@@ -281,7 +281,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
             {config.searchable ? (
               <form onSubmit={submitSearch} className="flex w-full gap-2 sm:w-[320px]">
                 <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={resource === "orders" ? t("searchOrders") : t("searchResource", { resource: t(resource).toLowerCase() })} />
-                <Button type="submit" variant="secondary"><Search className="size-4" /> Search</Button>
+                <Button type="submit" variant="secondary"><Search className="size-4" /> {t("search")}</Button>
               </form>
             ) : null}
             <Button variant="secondary" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>
@@ -334,15 +334,15 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
             </div>
             <Badge variant="muted">{selectedStore?.currency_code || "—"}</Badge>
           </div>
-          {storesLoading || loading ? <div className="py-14 text-center text-sm text-slate-400">Loading {config.title.toLowerCase()}…</div> :
+          {storesLoading || loading ? <div className="py-14 text-center text-sm text-slate-400">{t("loadingRecords")}</div> :
             error ? <EmptyState icon={Icon} title={t("unableLoadRecords")} description={error} /> :
             !storeId ? <EmptyState icon={Icon} title={t("noStoreSelected")} description={t("assignStoreDescription")} /> :
             rows.length === 0 ? <EmptyState icon={Icon} title={appliedSearch ? t("noMatchingRecords") : offset > 0 ? t("noMoreRecords") : t("noSyncedRecords")} description={appliedSearch ? t("tryDifferentSearch") : offset > 0 ? t("noMorePageRecords") : t("noSyncedRecords")} /> :
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead><tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                  {config.columns.map((column) => <th key={column.key} className="pb-3 pr-5">{column.label}</th>)}
-                  {resource === "inventory" ? <th className="pb-3 pr-5">Actions</th> : null}
+                  {config.columns.map((column) => <th key={column.key} className="pb-3 pr-5">{t(column.label as never)}</th>)}
+                  {resource === "inventory" ? <th className="pb-3 pr-5">{common("actions")}</th> : null}
                 </tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {rows.map((row, index) => <tr key={String(row.id || row.variant_id || index)} className="hover:bg-slate-50/70">
