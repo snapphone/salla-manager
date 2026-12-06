@@ -34,13 +34,14 @@ def _product_search_filter(query: str):
         Product.description,
         Product.salla_product_id,
     )
-    variant_match = lambda pattern: Product.variants.any(
-        or_(
-            ProductVariant.sku.ilike(pattern, escape="\\"),
-            ProductVariant.barcode.ilike(pattern, escape="\\"),
-            ProductVariant.name.ilike(pattern, escape="\\"),
+    def variant_match(pattern: str):
+        return Product.variants.any(
+            or_(
+                ProductVariant.sku.ilike(pattern, escape="\\"),
+                ProductVariant.barcode.ilike(pattern, escape="\\"),
+                ProductVariant.name.ilike(pattern, escape="\\"),
+            )
         )
-    )
 
     # AND between words, OR between searchable fields. This supports natural
     # multi-word queries without requiring the exact phrase to be contiguous.
