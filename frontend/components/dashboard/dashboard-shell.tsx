@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
-import { useLocale } from "@/components/providers/locale-provider";
+import {useLocale, useTranslations} from "next-intl";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -44,10 +44,10 @@ function NavigationGroup({
 }: {
   title: string; items: NavItem[]; pathname: string; onNavigate: () => void;
 }) {
-  const { t } = useLocale();
+  const t = useTranslations("Dashboard");
   return (
     <div className="mb-7">
-      <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{t(title)}</p>
+      <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{t(title === "Workspace" ? "workspace" : title === "Operations" ? "operations" : "administration")}</p>
       <div className="space-y-1">
         {items.map((item) => {
           const active = pathname === item.href ||
@@ -67,7 +67,7 @@ function NavigationGroup({
             >
               <Icon className={cn("size-[17px] shrink-0 transition-colors",
                 active ? "text-blue-300" : "text-slate-500 group-hover:text-slate-300")} />
-              <span>{t(item.label)}</span>
+              <span>{t(item.label === "Overview" ? "overview" : item.label === "Stores" ? "stores" : item.label === "Products" ? "products" : item.label === "Inventory" ? "inventory" : item.label === "Orders" ? "orders" : item.label === "Customers" ? "customers" : item.label === "Analytics" ? "analytics" : item.label === "Team" ? "team" : "activityLogs")}</span>
               {active ? <span className="ms-auto size-1.5 rounded-full bg-blue-300" /> : null}
             </Link>
           );
@@ -78,21 +78,23 @@ function NavigationGroup({
 }
 
 export function DashboardShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();\n  const { t, direction } = useLocale();
+  const pathname = usePathname();
+  const {direction} = useLocale();
+  const t = useTranslations("Dashboard");
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const pageTitle = t(pageTitles[pathname] ?? "workspace");
+  const pageTitle = t(pageTitles[pathname] === "Overview" ? "overview" : pageTitles[pathname] === "Stores" ? "stores" : pageTitles[pathname] === "Products" ? "products" : pageTitles[pathname] === "Inventory" ? "inventory" : pageTitles[pathname] === "Orders" ? "orders" : pageTitles[pathname] === "Customers" ? "customers" : pageTitles[pathname] === "Analytics" ? "analytics" : pageTitles[pathname] === "Team & permissions" ? "teamPermissions" : pageTitles[pathname] === "Activity logs" ? "activityLogs" : "settings");
   const closeMobile = () => setMobileOpen(false);
 
   return (
     <div className="min-h-screen bg-background">
       {mobileOpen ? (
-        <button type="button" aria-label="Close navigation overlay"
+        <button type="button" aria-label={t("closeNavigation")}
           className="fixed inset-0 z-30 bg-slate-950/55 backdrop-blur-[2px] lg:hidden"
           onClick={closeMobile} />
       ) : null}
 
-      <aside aria-label="Main navigation"
+      <aside aria-label={t("workspace")}
         className={cn(
           "fixed inset-y-0 start-0 z-40 flex w-[264px] flex-col border-e border-white/[0.06] bg-sidebar px-4 pb-4 pt-5 shadow-2xl shadow-slate-950/10 transition-transform duration-200 motion-reduce:transition-none",
           mobileOpen ? "translate-x-0" : direction === "rtl" ? "translate-x-full lg:translate-x-0" : "-translate-x-full lg:translate-x-0",
@@ -108,12 +110,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
           </Link>
           <button type="button" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
-            onClick={closeMobile} aria-label="Close menu">
+            onClick={closeMobile} aria-label={t("closeNavigation")}>
             <X className="size-4" />
           </button>
         </div>
 
-        <nav id="main-navigation" className="flex-1 overflow-y-auto" aria-label="Workspace sections">
+        <nav id="main-navigation" className="flex-1 overflow-y-auto" aria-label={t("workspace")}>
           <NavigationGroup title="Workspace" items={primaryNav} pathname={pathname} onNavigate={closeMobile} />
           <NavigationGroup title="Operations" items={operationsNav} pathname={pathname} onNavigate={closeMobile} />
           <NavigationGroup title="Administration" items={administrationNav} pathname={pathname} onNavigate={closeMobile} />
@@ -127,7 +129,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-slate-200">{user?.full_name}</p>
               <p className="truncate text-[10px] text-slate-500">
-                {user?.is_platform_admin ? "Super Admin" : "Staff account"}
+                {user?.is_platform_admin ? t(user?.is_platform_admin ? "superAdmin" : "staffAccount")}
               </p>
             </div>
             <ChevronDown aria-hidden="true" className="size-3.5 text-slate-500" />
@@ -144,7 +146,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <div className="min-h-screen ltr:lg:pl-[264px] rtl:lg:pr-[264px]">
         <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-4 border-b border-border/80 bg-white/90 px-5 backdrop-blur-xl md:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <button type="button" aria-label="Open navigation" aria-expanded={mobileOpen}
+            <button type="button" aria-label={t("openNavigation")} aria-expanded={mobileOpen}
               aria-controls="main-navigation"
               className="rounded-lg border border-border bg-white p-2 text-slate-600 shadow-sm transition hover:bg-slate-50 lg:hidden"
               onClick={() => setMobileOpen(true)}>
