@@ -34,10 +34,10 @@ type StoreConnection = {
   access_token_expires_at?: string | null;
 };
 
-function formatDate(value?: string | null) {
-  if (!value) return t("notAvailable");
+function formatDate(value?: string | null, unavailable = "Not available") {
+  if (!value) return unavailable;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Not available" : new Intl.DateTimeFormat(undefined, {
+  return Number.isNaN(date.getTime()) ? unavailable : new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -133,12 +133,12 @@ export default function StoreDetailsPage() {
   }
 
   const connectionLabel = connection?.connected
-    ? "Connected"
+    ? common("connected")
     : connection?.status === "reauthorization_required"
-      ? "Reauthorization required"
+      ? common("reauthorizationRequired")
       : connection?.status === "not_connected"
-        ? "Not connected"
-        : connection?.status?.replaceAll("_", " ") || "Unknown";
+        ? common("notConnected")
+        : connection?.status?.replaceAll("_", " ") || common("unknown");
 
   return (
     <>
@@ -209,7 +209,7 @@ export default function StoreDetailsPage() {
               <CardContent className="space-y-3 text-sm">
                 <div className="flex justify-between gap-4"><span className="text-slate-500">{t("merchantId")}</span><span className="break-all text-right font-mono text-xs text-slate-700">{store.salla_store_id || "—"}</span></div>
                 <div className="flex justify-between gap-4"><span className="text-slate-500">{t("externalAccount")}</span><span className="break-all text-right font-mono text-xs text-slate-700">{connection?.external_account_id || "—"}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("tokenExpires")}</span><span className="text-right text-xs text-slate-700">{formatDate(connection?.access_token_expires_at)}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("tokenExpires")}</span><span className="text-right text-xs text-slate-700">{formatDate(connection?.access_token_expires_at, t("notAvailable"))}</span></div>
                 <div className="border-t border-slate-100 pt-3">
                   <p className="mb-2 text-xs font-medium text-slate-500">{t("grantedScopes")}</p>
                   {connection?.granted_scopes?.length ? <div className="flex flex-wrap gap-1.5">{connection.granted_scopes.map((scope) => <Badge key={scope} variant="muted">{scope}</Badge>)}</div> : <p className="text-xs text-slate-400">{t("noScopes")}</p>}
@@ -222,8 +222,8 @@ export default function StoreDetailsPage() {
               <CardHeader><CardTitle>{t("recordInfo")}</CardTitle></CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <div className="flex justify-between gap-4"><span className="text-slate-500">{t("storeId")}</span><span className="break-all text-right font-mono text-[11px] text-slate-600">{store.id}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("created")}</span><span className="text-right text-xs text-slate-700">{formatDate(store.created_at)}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("lastUpdated")}</span><span className="text-right text-xs text-slate-700">{formatDate(store.updated_at)}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("created")}</span><span className="text-right text-xs text-slate-700">{formatDate(store.created_at, t("notAvailable"))}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("lastUpdated")}</span><span className="text-right text-xs text-slate-700">{formatDate(store.updated_at, t("notAvailable"))}</span></div>
                 <div className="flex justify-between gap-4"><span className="text-slate-500">{t("recordStatus")}</span><Badge variant={store.is_active ? "success" : "muted"}>{store.is_active ? common("active") : common("inactive")}</Badge></div>
               </CardContent>
             </Card>
