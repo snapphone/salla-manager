@@ -40,7 +40,7 @@ ROLE_PERMISSIONS = {
     },
     "Viewer": {
         "stores.read", "products.read", "inventory.read", "orders.read",
-        "customers.read", "analytics.read",
+        "customers.read", "analytics.read", "marketing.read",
     },
 }
 
