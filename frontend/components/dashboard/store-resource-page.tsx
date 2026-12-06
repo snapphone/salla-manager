@@ -210,7 +210,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [apiFetch, appliedSearch, config.endpoint, config.searchParam, config.searchable, config.title, offset, reloadKey, storeId]);
+  }, [apiFetch, appliedSearch, config.endpoint, config.searchParam, config.searchable, config.title, offset, reloadKey, storeId, t]);
 
   useEffect(() => {
     if (resource !== "inventory" || !storeId) { setMovements([]); return; }
@@ -221,7 +221,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
       .catch(() => { if (active) setMovements([]); })
       .finally(() => { if (active) setMovementsLoading(false); });
     return () => { active = false; };
-  }, [apiFetch, reloadKey, resource, storeId]);
+  }, [apiFetch, reloadKey, resource, storeId, t]);
 
   async function submitAdjustment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!storeId || !adjustmentVariant) return;
