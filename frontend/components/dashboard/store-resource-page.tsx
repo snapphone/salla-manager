@@ -180,7 +180,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
     } finally {
       setJobsLoading(false);
     }
-  }, [apiFetch, storeId]);
+  }, [apiFetch, storeId, t]);
 
   useEffect(() => { void loadSyncJobs(); }, [loadSyncJobs]);
 
