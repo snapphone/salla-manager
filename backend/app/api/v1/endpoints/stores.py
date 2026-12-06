@@ -82,7 +82,12 @@ def list_stores(
 ) -> list[Store]:
     require_permission(db, user=user, permission_key="stores.read")
     statement = select(Store).order_by(Store.name)
-    if not user.is_platform_admin:
+    api_key_store_ids = getattr(user, "_api_key_store_ids", None)
+    if api_key_store_ids is not None:
+        if not api_key_store_ids:
+            return []
+        statement = statement.where(Store.id.in_(list(api_key_store_ids)))
+    elif not user.is_platform_admin:
         statement = statement.join(
             UserStoreAccess, UserStoreAccess.store_id == Store.id
         ).where(UserStoreAccess.user_id == user.id)
