@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Save, Settings, RefreshCw, KeyRound } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
@@ -14,6 +15,8 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useStores } from "@/hooks/use-stores";
 
 export function StoreSettingsPage() {
+  const t = useTranslations("UI.SettingsPage");
+  const common = useTranslations("UI.Common");
   const { apiFetch } = useAuth();
   const { stores, isLoading: storesLoading } = useStores();
   const [storeId, setStoreId] = useState("");
@@ -36,7 +39,7 @@ export function StoreSettingsPage() {
     setError("");
     try {
       const response = await apiFetch("/stores/" + storeId + "/settings", { cache: "no-store" });
-      if (!response.ok) throw new Error("Unable to load settings (" + response.status + ")");
+      if (!response.ok) throw new Error(t("unableLoad") + " (" + response.status + ")");
       const payload = (await response.json()) as { settings?: Record<string, unknown> };
       const values = payload.settings || {};
       setSettings(values);
@@ -44,7 +47,7 @@ export function StoreSettingsPage() {
       setSelectedKey(firstKey);
       setValueText(firstKey ? JSON.stringify(values[firstKey], null, 2) : "{}");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load settings");
+      setError(cause instanceof Error ? cause.message : t("unableLoad"));
       setSettings({});
     } finally {
       setLoading(false);
@@ -68,11 +71,11 @@ export function StoreSettingsPage() {
     try {
       parsed = JSON.parse(valueText);
     } catch {
-      setError("Value must be valid JSON.");
+      setError(t("invalidJson"));
       return;
     }
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      setError("Setting value must be a JSON object.");
+      setError(t("objectRequired"));
       return;
     }
     setSaving(true);
@@ -85,17 +88,17 @@ export function StoreSettingsPage() {
         body: JSON.stringify({ value: parsed }),
       });
       if (!response.ok) {
-        let message = "Unable to save setting (" + response.status + ")";
+        let message = t("unableSave") + " (" + response.status + ")";
         try { const payload = (await response.json()) as { detail?: string }; message = payload.detail || message; } catch {}
         throw new Error(message);
       }
-      setNotice("Setting saved.");
+      setNotice(t("saved"));
       setNewKey("");
       await load();
       setSelectedKey(key);
       setValueText(JSON.stringify(parsed, null, 2));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save setting");
+      setError(cause instanceof Error ? cause.message : t("unableSave"));
     } finally {
       setSaving(false);
     }
@@ -103,9 +106,9 @@ export function StoreSettingsPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Administration" title="Store settings" description="Read and update JSON settings for a selected store." action={<div className="flex gap-2"><Link href="/api-keys" className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-border bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"><KeyRound className="size-4" /> API keys</Link><Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button></div>} />
+      <PageHeading eyebrow={t("eyebrow")} title={t("title")} description={t("description")} action={<div className="flex gap-2"><Link href="/api-keys" className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-border bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"><KeyRound className="size-4" /> {t("apiKeys")}</Link><Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> {common("refresh")}</Button></div>} />
       <div className="mb-5 max-w-sm">
-        <label htmlFor="settings-store" className="mb-2 block text-xs font-semibold text-slate-600">Store</label>
+        <label htmlFor="settings-store" className="mb-2 block text-xs font-semibold text-slate-600">{t("store")}</label>
         <Select id="settings-store" className="w-full" value={storeId} onChange={(event) => setStoreId(event.target.value)} disabled={storesLoading || !stores.length}>
           {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
         </Select>
@@ -114,11 +117,11 @@ export function StoreSettingsPage() {
       {notice ? <div role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div> : null}
       <div className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
         <Card>
-          <CardHeader><CardTitle>Setting keys</CardTitle><p className="text-xs text-slate-500">Existing settings stored for this store.</p></CardHeader>
+          <CardHeader><CardTitle>{t("settingKeys")}</CardTitle><p className="text-xs text-slate-500">{t("existingSettings")}</p></CardHeader>
           <CardContent>
-            {error ? <p className="py-8 text-center text-sm text-slate-500">Settings could not be loaded.</p> :
-              loading || storesLoading ? <p className="py-8 text-center text-sm text-slate-400">Loading settings…</p> :
-              Object.keys(settings).length === 0 ? <EmptyState icon={Settings} title="No settings yet" description="Create the first store setting using a JSON object." /> :
+            {error ? <p className="py-8 text-center text-sm text-slate-500">{t("couldNotLoad")}</p> :
+              loading || storesLoading ? <p className="py-8 text-center text-sm text-slate-400">{t("loading")}</p> :
+              Object.keys(settings).length === 0 ? <EmptyState icon={Settings} title={t("noSettings")} description={t("noSettingsDescription")} /> :
               <div className="space-y-1">
                 {Object.keys(settings).sort().map((key) => <button key={key} onClick={() => chooseKey(key)} className={"flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm " + (selectedKey === key && !newKey ? "bg-blue-50 font-semibold text-blue-800" : "text-slate-600 hover:bg-slate-50")}>
                   <span className="truncate">{key}</span><Badge variant="muted">JSON</Badge>
@@ -128,18 +131,18 @@ export function StoreSettingsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>{newKey ? "Create setting" : selectedKey ? "Edit setting" : "New setting"}</CardTitle><p className="text-xs text-slate-500">Values must be valid JSON objects. Do not store credentials or access tokens here.</p></CardHeader>
+          <CardHeader><CardTitle>{newKey ? t("createSetting") : selectedKey ? t("editSetting") : t("newSetting")}</CardTitle><p className="text-xs text-slate-500">{t("jsonObjectHelp")}</p></CardHeader>
           <CardContent>
             <form onSubmit={saveSetting} className="space-y-4">
-              <div><label htmlFor="setting-key" className="mb-1.5 block text-xs font-medium text-slate-600">Setting key</label>
-                <Input id="setting-key" value={newKey || selectedKey} onChange={(event) => { setNewKey(event.target.value); setNotice(""); }} placeholder="e.g. fulfillment_preferences" required maxLength={120} />
+              <div><label htmlFor="setting-key" className="mb-1.5 block text-xs font-medium text-slate-600">{t("settingKey")}</label>
+                <Input id="setting-key" value={newKey || selectedKey} onChange={(event) => { setNewKey(event.target.value); setNotice(""); }} placeholder={t("keyPlaceholder")} required maxLength={120} />
               </div>
-              <div><label htmlFor="setting-value" className="mb-1.5 block text-xs font-medium text-slate-600">JSON value</label>
+              <div><label htmlFor="setting-value" className="mb-1.5 block text-xs font-medium text-slate-600">{t("jsonValue")}</label>
                 <textarea id="setting-value" value={valueText} onChange={(event) => setValueText(event.target.value)} rows={12} spellCheck={false} className="w-full rounded-lg border border-border bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-100 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" />
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={saving || !storeId}><Save className="size-4" /> {saving ? "Saving…" : "Save setting"}</Button>
-                <Button type="button" variant="secondary" onClick={() => { setNewKey(""); setSelectedKey(""); setValueText("{}"); }}>New key</Button>
+                <Button type="submit" disabled={saving || !storeId}><Save className="size-4" /> {saving ? common("saving") : t("saveSetting")}</Button>
+                <Button type="button" variant="secondary" onClick={() => { setNewKey(""); setSelectedKey(""); setValueText("{}"); }}>{t("newKey")}</Button>
               </div>
             </form>
           </CardContent>
