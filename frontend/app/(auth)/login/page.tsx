@@ -26,7 +26,7 @@ export default function LoginPage() {
       await login(email.trim(), password);
       router.replace("/dashboard");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("signIn"));
+      setError(cause instanceof Error ? cause.message : t("unableSignIn"));
     } finally {
       setSubmitting(false);
     }
