@@ -98,7 +98,7 @@ export default function ProductDetailsPage() {
         action={
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => void load()} disabled={loading}>
-              <RefreshCw className={"size-4 " + (loading ? "animate-spin" : "")} /> Refresh
+              <RefreshCw className={"size-4 " + (loading ? "animate-spin" : "")} /> {t("refresh")}
             </Button>
             <Link href={backHref} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
               <ArrowLeft className="size-4" /> {t("back")}
