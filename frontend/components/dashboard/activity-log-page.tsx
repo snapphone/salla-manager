@@ -62,7 +62,7 @@ export function ActivityLogPage() {
     } finally {
       setLoading(false);
     }
-  }, [apiFetch, appliedAction, storeId]);
+  }, [apiFetch, appliedAction, storeId, t]);
 
   useEffect(() => { void load(); }, [load]);
 
