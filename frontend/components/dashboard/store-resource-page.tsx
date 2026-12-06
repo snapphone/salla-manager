@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Search, RefreshCw, Package, Warehouse, ShoppingBag, Users } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -99,7 +99,7 @@ const configs: Record<ResourceKey, {
   },
 };
 
-function renderCell(row: Row, key: string, currency: string, translate: (key: string) => string) {
+function renderCell(row: Row, key: string, currency: string, locale: string, translate: (key: string) => string) {
   const value = row[key];
   if (key === "variants") {
     const variants = Array.isArray(value) ? value : [];
@@ -116,10 +116,10 @@ function renderCell(row: Row, key: string, currency: string, translate: (key: st
     return <Badge variant={normalized.includes("cancel") ? "danger" : "muted"}>{label}</Badge>;
   }
   if (key === "total_amount") {
-    return <span className="font-semibold text-slate-800">{formatCurrency(String(value ?? ""), currency)}</span>;
+    return <span className="font-semibold text-slate-800">{formatCurrency(String(value ?? ""), currency, locale)}</span>;
   }
   if (key === "placed_at" || key === "updated_at") {
-    return <span className="text-slate-500">{formatDate(typeof value === "string" ? value : null)}</span>;
+    return <span className="text-slate-500">{formatDate(typeof value === "string" ? value : null, locale)}</span>;
   }
   if (key === "available_quantity" && value === null && row.is_unlimited) {
     return <Badge variant="success">{translate("unlimited")}</Badge>;
@@ -130,6 +130,8 @@ function renderCell(row: Row, key: string, currency: string, translate: (key: st
 }
 
 export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
+  const locale = useLocale();
+  const dateLocale = locale === "ar" ? "ar-SA" : "en-US";
   const t = useTranslations("UI.ResourcePage");
   const common = useTranslations("UI.Common");
   const config = configs[resource];
@@ -350,7 +352,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
                 </tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {rows.map((row, index) => <tr key={String(row.id || row.variant_id || index)} className="hover:bg-slate-50/70">
-                    {config.columns.map((column) => <td key={column.key} className="py-3.5 pr-5">{renderCell(row, column.key, selectedStore?.currency_code || "SAR", (key) => t(key as never))}</td>)}
+                    {config.columns.map((column) => <td key={column.key} className="py-3.5 pr-5">{renderCell(row, column.key, selectedStore?.currency_code || "SAR", dateLocale, (key) => t(key as never))}</td>)}
                     {resource === "inventory" ? <td className="py-3.5 pr-5"><Button size="sm" variant="secondary" disabled={Boolean(row.is_unlimited)} onClick={() => { setAdjustmentVariant(row); setQuantityDelta("1"); }}>{t("adjustStock")}</Button></td> : null}
                     {resource === "products" ? <td className="py-3.5 pr-5"><a href={"/products/" + encodeURIComponent(String(row.id)) + "?store_id=" + encodeURIComponent(storeId)} className="inline-flex h-8 items-center rounded-lg border border-border bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">{t("viewDetails")}</a></td> : null}
                   </tr>)}
@@ -370,7 +372,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
         </CardContent>
       </Card>
       {resource === "inventory" ? <Card className="mt-5"><CardContent className="pt-5"><div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-semibold text-slate-800">{t("recentMovements")}</p><p className="text-xs text-slate-400">{t("latestAuditedAdjustments")}</p></div><Badge variant="muted">{movementsLoading ? common("loading") : movements.length + " " + t("records")}</Badge></div>
-        {movements.length ? <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead><tr className="border-b border-border text-[11px] uppercase text-slate-400"><th className="pb-2">{t("date")}</th><th className="pb-2">{t("variant")}</th><th className="pb-2">{t("change")}</th><th className="pb-2">{t("reason")}</th><th className="pb-2">{t("note")}</th></tr></thead><tbody className="divide-y divide-slate-100">{movements.map((movement) => <tr key={movement.id}><td className="py-3 pr-3 text-slate-500">{formatDate(movement.created_at)}</td><td className="py-3 pr-3 font-mono text-xs">{movement.variant_id.slice(0, 8)}</td><td className={"py-3 pr-3 font-semibold " + (movement.quantity_delta > 0 ? "text-emerald-700" : "text-rose-700")}>{movement.quantity_delta > 0 ? "+" : ""}{movement.quantity_delta}</td><td className="py-3 pr-3">{movement.reason}</td><td className="py-3 text-slate-500">{movement.note || "—"}</td></tr>)}</tbody></table></div> : <p className="py-6 text-center text-sm text-slate-400">{movementsLoading ? t("loadingMovements") : t("noMovements")}</p>}
+        {movements.length ? <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead><tr className="border-b border-border text-[11px] uppercase text-slate-400"><th className="pb-2">{t("date")}</th><th className="pb-2">{t("variant")}</th><th className="pb-2">{t("change")}</th><th className="pb-2">{t("reason")}</th><th className="pb-2">{t("note")}</th></tr></thead><tbody className="divide-y divide-slate-100">{movements.map((movement) => <tr key={movement.id}><td className="py-3 pr-3 text-slate-500">{formatDate(movement.created_at, dateLocale)}</td><td className="py-3 pr-3 font-mono text-xs">{movement.variant_id.slice(0, 8)}</td><td className={"py-3 pr-3 font-semibold " + (movement.quantity_delta > 0 ? "text-emerald-700" : "text-rose-700")}>{movement.quantity_delta > 0 ? "+" : ""}{movement.quantity_delta}</td><td className="py-3 pr-3">{movement.reason}</td><td className="py-3 text-slate-500">{movement.note || "—"}</td></tr>)}</tbody></table></div> : <p className="py-6 text-center text-sm text-slate-400">{movementsLoading ? t("loadingMovements") : t("noMovements")}</p>}
       </CardContent></Card> : null}
     </>
   );
