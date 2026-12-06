@@ -519,7 +519,9 @@
       "name": "Name / code",
       "discount": "Discount",
       "scopeNote": "Operations use the official Salla API and require the corresponding marketing OAuth scopes.",
-      "productId": "Salla product ID"
+      "productId": "Salla product ID",
+      "toggleStatus": "Change status",
+      "statusUpdated": "Campaign status updated."
     }
   }
 }
