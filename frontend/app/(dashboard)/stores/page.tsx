@@ -114,7 +114,7 @@ export default function StoresPage() {
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-sm font-semibold text-slate-900">{t("storeDirectory")}</h2><p className="mt-1 text-xs text-slate-500">{t("storesCount", { visible: filteredStores.length, total: stores.length })}</p></div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative sm:w-64"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><Input aria-label={t("searchStores")} className="ps-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("searchPlaceholder")} /></div>
+            <div className="relative sm:w-64"><Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><Input aria-label={t("searchStores")} className="ps-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("searchPlaceholder")} /></div>
             <select aria-label={t("filterConnection")} value={connectionFilter} onChange={(event) => setConnectionFilter(event.target.value as ConnectionFilter)} className="h-10 rounded-lg border border-border bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
               <option value="all">{t("allConnections")}</option>
               <option value="connected">{common("connected")}</option>
