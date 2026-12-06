@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Activity, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -25,6 +26,8 @@ type AuditRecord = {
 };
 
 export function ActivityLogPage() {
+  const t = useTranslations("UI.ActivityPage");
+  const common = useTranslations("UI.Common");
   const { apiFetch } = useAuth();
   const { stores, isLoading: storesLoading } = useStores();
   const [storeId, setStoreId] = useState("");
@@ -55,7 +58,7 @@ export function ActivityLogPage() {
       setRows(Array.isArray(payload.items) ? payload.items : []);
     } catch (cause) {
       setRows([]);
-      setError(cause instanceof Error ? cause.message : "Unable to load activity logs");
+      setError(cause instanceof Error ? cause.message : t("recordsUnavailable"));
     } finally {
       setLoading(false);
     }
@@ -65,28 +68,28 @@ export function ActivityLogPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Administration" title="Activity logs" description="Review recorded staff actions and store-level operational events." action={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button>} />
+      <PageHeading eyebrow={t("eyebrow")} title={t("title")} description={t("description")} action={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> {t("refresh")}</Button>} />
       <Card className="mb-5"><CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-end">
-        <div className="w-full sm:max-w-sm"><label htmlFor="activity-store" className="mb-2 block text-xs font-semibold text-slate-600">Store</label>
+        <div className="w-full sm:max-w-sm"><label htmlFor="activity-store" className="mb-2 block text-xs font-semibold text-slate-600">{t("store")}</label>
           <Select id="activity-store" className="w-full" value={storeId} onChange={(event) => setStoreId(event.target.value)} disabled={storesLoading || !stores.length}>
             {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
           </Select>
         </div>
         <form className="flex w-full gap-2 sm:max-w-md" onSubmit={(event) => { event.preventDefault(); setAppliedAction(action.trim()); }}>
-          <Input value={action} onChange={(event) => setAction(event.target.value)} placeholder="Filter by exact action…" />
-          <Button type="submit" variant="secondary">Filter</Button>
+          <Input value={action} onChange={(event) => setAction(event.target.value)} placeholder={t("filterPlaceholder")} />
+          <Button type="submit" variant="secondary">{t("filter")}</Button>
         </form>
       </CardContent></Card>
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       <Card><CardContent className="pt-5">
-        {error ? <div className="py-10 text-center text-sm text-slate-500">Activity records could not be loaded.</div> : loading || storesLoading ? <div className="py-12 text-center text-sm text-slate-400">Loading activity…</div> :
-          rows.length === 0 ? <EmptyState icon={Activity} title="No activity records found" description="Recorded actions for the selected store will appear here." /> :
+        {error ? <div className="py-10 text-center text-sm text-slate-500">{t("recordsUnavailable")}</div> : loading || storesLoading ? <div className="py-12 text-center text-sm text-slate-400">{t("loading")}</div> :
+          rows.length === 0 ? <EmptyState icon={Activity} title={t("noRecords")} description={t("noRecordsDescription")} /> :
           <div className="space-y-0 divide-y divide-slate-100">
             {rows.map((row) => <div key={row.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-800">{row.action}</p>
-                <p className="mt-1 text-xs text-slate-500">{row.resource_type || "resource"} · {row.resource_id || "—"}</p>
-                <p className="mt-1 break-all font-mono text-[10px] text-slate-400">Actor: {row.actor_user_id || "System"}</p>
+                <p className="mt-1 text-xs text-slate-500">{row.resource_type || t("resource")} · {row.resource_id || "—"}</p>
+                <p className="mt-1 break-all font-mono text-[10px] text-slate-400">{t("actor")}: {row.actor_user_id || t("system")}</p>
                 {Object.keys(row.details || {}).length ? <pre className="mt-2 max-w-3xl overflow-x-auto rounded-lg bg-slate-50 p-2 text-[10px] text-slate-500">{JSON.stringify(row.details, null, 2)}</pre> : null}
               </div>
               <p className="shrink-0 text-xs text-slate-400">{formatDate(row.created_at)}</p>
