@@ -103,7 +103,7 @@ export function StoreSettingsPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Administration" title="Store settings" description="Read and update JSON settings for a selected store." action={<div className="flex gap-2"><Button asChild variant="secondary"><Link href="/api-keys"><KeyRound className="size-4" /> API keys</Link></Button><Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button></div>} />
+      <PageHeading eyebrow="Administration" title="Store settings" description="Read and update JSON settings for a selected store." action={<div className="flex gap-2"><Link href="/api-keys" className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-border bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"><KeyRound className="size-4" /> API keys</Link><Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button></div>} />
       <div className="mb-5 max-w-sm">
         <label htmlFor="settings-store" className="mb-2 block text-xs font-semibold text-slate-600">Store</label>
         <Select id="settings-store" className="w-full" value={storeId} onChange={(event) => setStoreId(event.target.value)} disabled={storesLoading || !stores.length}>
