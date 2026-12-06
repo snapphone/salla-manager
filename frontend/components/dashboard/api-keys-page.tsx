@@ -47,7 +47,7 @@ export function APIKeysPage() {
       setStores(data);
       setSelectedStores(data.map(store => store.id));
     }).catch(e => setError(e instanceof Error ? e.message : "Unable to load stores."));
-  }, [load, apiFetch]);
+  }, [load, apiFetch, t]);
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice(""); setOneTimeSecret("");
