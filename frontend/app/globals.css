@@ -29,13 +29,20 @@
 }
 
 * { box-sizing: border-box; }
-html, body { min-height: 100%; }
-html { scroll-behavior: smooth; scrollbar-gutter: stable; }
+html, body { min-height: 100%; max-width: 100%; }
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 body {
   margin: 0;
+  min-width: 320px;
+  overflow-x: hidden;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Arial, "Segoe UI", Tahoma, sans-serif;
   font-feature-settings: "ss01" on;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -44,6 +51,55 @@ button, input, select, textarea { font: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 ::selection { background: #dbeafe; color: #172033; }
+
+/* Direction-aware defaults shared by every route and component. */
+html[dir="rtl"] body {
+  font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+}
+[dir="rtl"] .text-left { text-align: right; }
+[dir="rtl"] .text-right { text-align: left; }
+[dir="rtl"] .tracking-wide,
+[dir="rtl"] .tracking-wider,
+[dir="rtl"] .tracking-widest,
+[dir="rtl"] .tracking-tight {
+  letter-spacing: normal;
+}
+[dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-arrow-right,
+[dir="rtl"] .lucide-arrow-up-right {
+  transform: scaleX(-1);
+}
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="number"],
+[dir="rtl"] input[inputmode="numeric"],
+[dir="rtl"] .font-mono,
+[dir="rtl"] pre,
+[dir="rtl"] code {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: plaintext;
+}
+[dir="rtl"] table { direction: rtl; }
+[dir="rtl"] th,
+[dir="rtl"] td { text-align: start; }
+[dir="rtl"] .overflow-x-auto {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+img, video, canvas, svg { max-width: 100%; }
+input, select, textarea { min-width: 0; max-width: 100%; }
+a, button { touch-action: manipulation; }
+pre { max-width: 100%; overflow: auto; }
+.break-all, .break-words { overflow-wrap: anywhere; }
+
+@media (max-width: 639px) {
+  html { scrollbar-gutter: auto; }
+  [data-slot="card-header"] { min-width: 0; }
+  table { font-size: 0.8125rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
