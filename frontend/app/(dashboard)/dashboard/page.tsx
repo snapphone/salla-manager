@@ -78,7 +78,7 @@ export default function DashboardPage() {
         eyebrow={t("operationalMetrics")}
         title={t("greeting")}
         description={t("description")}
-        action={<Button variant="secondary" onClick={refreshDashboard} disabled={isLoading || analyticsLoading}>Refresh data</Button>}
+        action={<Button variant="secondary" onClick={refreshDashboard} disabled={isLoading || analyticsLoading}>{t("refreshData")}</Button>}
       />
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -90,22 +90,22 @@ export default function DashboardPage() {
       <section className="mt-7" aria-labelledby="operational-metrics-heading">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="operational-metrics-heading" className="text-sm font-semibold text-slate-900">Operational metrics</h2>
-            <p className="mt-1 text-xs text-slate-500">Persisted Salla records across stores you are authorized to access.</p>
+            <h2 id="operational-metrics-heading" className="text-sm font-semibold text-slate-900">{t("operationalMetrics")}</h2>
+            <p className="mt-1 text-xs text-slate-500">{t("persistedRecords")}</p>
           </div>
           <Link href="/analytics" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800">
             Detailed analytics <ArrowUpRight className="size-3.5" />
           </Link>
         </div>
         {analyticsLoading ? (
-          <div className="rounded-xl border border-border bg-white px-4 py-8 text-center text-sm text-slate-400">Loading operational metrics…</div>
+          <div className="rounded-xl border border-border bg-white px-4 py-8 text-center text-sm text-slate-400">{t("loadingMetrics")}</div>
         ) : analytics ? (
           <>
             <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
               <Badge variant="muted">{analytics.scope === "all_stores" ? t("allStores") : analytics.scope === "assigned_stores" ? t("assignedStoresScope") : t("authorizedStoreScope")}</Badge>
-              <span>{analytics.store_count} stores included</span>
+              <span>{analytics.store_count} {t("storesIncluded")}</span>
               <span>·</span>
-              <span>Orders: {analytics.period.from} to {analytics.period.to}</span>
+              <span>{t("orders")}: {analytics.period.from} – {analytics.period.to}</span>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard label={t("orders")} value={analytics.summary.orders_count.toLocaleString()} hint={t("ordersPeriodHint")} icon={ShoppingBag} />
@@ -113,15 +113,15 @@ export default function DashboardPage() {
               <StatCard label={t("activeProducts")} value={analytics.summary.active_products_count.toLocaleString()} hint={t("activeProductsHint")} icon={Package} />
               <StatCard label={t("availableStockUnits")} value={analytics.summary.available_stock_units.toLocaleString()} hint={analytics.summary.unlimited_variants_count.toLocaleString() + " " + t("unlimitedVariantsExcluded")} icon={Warehouse} />
             </div>
-            <p className="mt-2 text-[11px] text-slate-400">Orders use the reporting period shown above. Customers, active products, and inventory are current database snapshots.</p>
+            <p className="mt-2 text-[11px] text-slate-400">{t("snapshotHint")}</p>
           </>
         ) : analyticsForbidden ? (
           <div className="rounded-xl border border-border bg-white px-4 py-5 text-sm text-slate-600">
-            Your staff role does not include analytics access. Your assigned store portfolio remains available above.
+            {t("noAnalyticsAccess")}
           </div>
         ) : (
           <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-5 text-sm text-amber-800">
-            {analyticsError || t("metricsUnavailable")} You can retry or open Analytics for more details.
+            {analyticsError || t("metricsUnavailable")} {t("retryAnalytics")}
           </div>
         )}
       </section>
@@ -130,15 +130,15 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div>
-              <CardTitle>Store portfolio</CardTitle>
-              <p className="mt-1 text-xs text-slate-500">Connection status across your assigned stores</p>
+              <CardTitle>{t("storePortfolio")}</CardTitle>
+              <p className="mt-1 text-xs text-slate-500">{t("assignedConnectionStatus")}</p>
             </div>
             <Link href="/stores" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800">
               All stores <ArrowUpRight className="size-3.5" />
             </Link>
           </CardHeader>
           <CardContent>
-            {isLoading ? <div className="py-10 text-center text-sm text-slate-400">Loading store data…</div> :
+            {isLoading ? <div className="py-10 text-center text-sm text-slate-400">{t("loadingStoreData")}</div> :
               error ? <EmptyState icon={Store} title={t("storeDataUnavailable")} description={t("storeListLoadError")} /> :
               stores.length === 0 ? <EmptyState icon={Store} title={t("noStoresAssigned")} description={t("noStoresAssignedDescription")} /> :
               <div className="overflow-x-auto">
@@ -162,11 +162,11 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Operational data</CardTitle><p className="mt-1 text-xs text-slate-500">Live records synchronized from Salla</p></CardHeader>
+          <CardHeader><CardTitle>{t("operationalData")}</CardTitle><p className="mt-1 text-xs text-slate-500">{t("liveSallaRecords")}</p></CardHeader>
           <CardContent>
             <div className="flex items-start gap-3 rounded-xl bg-slate-50 p-4">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-slate-600 shadow-sm"><Boxes className="size-4" /></div>
-              <div><p className="text-sm font-semibold text-slate-800">Metrics from persisted records</p><p className="mt-1 text-xs leading-5 text-slate-500">Overview figures are read from the reporting API and reflect synchronized database records. Currency-specific revenue totals and order status breakdowns are available in Analytics.</p></div>
+              <div><p className="text-sm font-semibold text-slate-800">{t("persistedMetrics")}</p><p className="mt-1 text-xs leading-5 text-slate-500">{t("metricsExplanation")}</p></div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href="/products" className="inline-flex h-9 items-center rounded-lg border border-border bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">{t("viewProducts")}</Link>
