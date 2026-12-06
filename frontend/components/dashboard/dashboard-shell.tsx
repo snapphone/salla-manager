@@ -44,6 +44,7 @@ function NavigationGroup({
 }: {
   title: string; items: NavItem[]; pathname: string; onNavigate: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="mb-7">
       <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{t(title)}</p>
@@ -67,7 +68,7 @@ function NavigationGroup({
               <Icon className={cn("size-[17px] shrink-0 transition-colors",
                 active ? "text-blue-300" : "text-slate-500 group-hover:text-slate-300")} />
               <span>{t(item.label)}</span>
-              {active ? <span className="ml-auto size-1.5 rounded-full bg-blue-300" /> : null}
+              {active ? <span className="ms-auto size-1.5 rounded-full bg-blue-300" /> : null}
             </Link>
           );
         })}
@@ -93,7 +94,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
       <aside aria-label="Main navigation"
         className={cn(
-          "fixed inset-y-0 start-0 z-40 flex w-[264px] flex-col border-r border-white/[0.06] bg-sidebar px-4 pb-4 pt-5 shadow-2xl shadow-slate-950/10 transition-transform duration-200 motion-reduce:transition-none",
+          "fixed inset-y-0 start-0 z-40 flex w-[264px] flex-col border-e border-white/[0.06] bg-sidebar px-4 pb-4 pt-5 shadow-2xl shadow-slate-950/10 transition-transform duration-200 motion-reduce:transition-none",
           mobileOpen ? "translate-x-0" : direction === "rtl" ? "translate-x-full lg:translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}>
         <div className="mb-9 flex items-center justify-between px-2">
@@ -135,7 +136,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             className="mt-3 w-full justify-start text-slate-400 hover:bg-white/10 hover:text-white"
             onClick={() => void logout()}>
             <LogOut className="size-4" />
-            Sign out
+            {t("signOut")}
           </Button>
         </div>
       </aside>
@@ -152,12 +153,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-slate-900">{pageTitle}</p>
               <p className="hidden text-[11px] text-slate-500 sm:block">
-                Centralized visibility across your Salla stores
+                {t("centralVisibility")}
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            <div className="hidden text-right sm:block">
+            <LanguageSwitcher />
+            <div className="hidden text-end sm:block">
               <p className="text-xs font-semibold text-slate-800">{user?.full_name}</p>
               <p className="text-[10px] text-slate-500">{user?.email}</p>
             </div>
