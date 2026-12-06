@@ -64,7 +64,8 @@
       "returnToProducts": "العودة إلى المنتجات",
       "notAvailable": "غير متاح",
       "yes": "نعم",
-      "no": "لا"
+      "no": "لا",
+      "checkingSession": "جارٍ التحقق من جلسة الموظف…"
     },
     "DashboardPage": {
       "greeting": "مرحباً، هذه مساحة العمل الخاصة بك.",
