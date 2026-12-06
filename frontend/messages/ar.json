@@ -281,7 +281,8 @@
       "orderCount": "طلبات",
       "ordersByStatus": "الطلبات حسب الحالة",
       "statusDistribution": "توزيع الحالات من سجلات طلبات سلة",
-      "noOrders": "لا توجد طلبات خلال هذه الفترة."
+      "noOrders": "لا توجد طلبات خلال هذه الفترة.",
+      "allStores": "جميع المتاجر"
     },
     "ActivityPage": {
       "eyebrow": "الإدارة",
@@ -339,7 +340,8 @@
       "refresh": "تحديث",
       "allowedStores": "المتاجر المسموح بها",
       "noAccessibleStores": "لم يتم العثور على متاجر يمكن الوصول إليها.",
-      "storesCountLabel": "المتاجر: {count}"
+      "storesCountLabel": "المتاجر: {count}",
+      "unableLoadStores": "تعذر تحميل المتاجر."
     },
     "SettingsPage": {
       "eyebrow": "الإدارة",
