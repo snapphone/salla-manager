@@ -149,10 +149,10 @@ export default function StoreDetailsPage() {
         action={
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => void load()} disabled={loading}>
-              <RefreshCw className="size-4" /> Refresh
+              <RefreshCw className="size-4" /> {t("refresh")}
             </Button>
             <Link href="/stores" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
-              <ArrowLeft className="size-4" /> Back to stores
+              <ArrowLeft className="size-4" /> {t("back")}
             </Link>
           </div>
         }
