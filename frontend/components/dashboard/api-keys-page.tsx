@@ -35,14 +35,14 @@ export function APIKeysPage() {
       const response = await apiFetch("/api-keys", { cache: "no-store" });
       if (!response.ok) throw new Error(response.status === 403 ? t("permissionDenied") : t("unableLoad"));
       setItems(await response.json() as APIKey[]);
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load API keys."); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("unableLoad")); }
     finally { setLoading(false); }
-  }, [apiFetch]);
+  }, [apiFetch, t]);
 
   useEffect(() => {
     void load();
     void apiFetch("/stores", { cache: "no-store" }).then(async response => {
-      if (!response.ok) throw new Error("Unable to load stores.");
+      if (!response.ok) throw new Error(t("unableLoadStores"));
       const data = await response.json() as StoreOption[];
       setStores(data);
       setSelectedStores(data.map(store => store.id));
@@ -56,7 +56,7 @@ export function APIKeysPage() {
       const payload = await response.json() as { detail?: string; key?: string };
       if (!response.ok || !payload.key) throw new Error(payload.detail || t("unableCreate"));
       setOneTimeSecret(payload.key); setName(""); setDescription(""); setExpiresAt(""); setScopes(["stores.read"]); setNotice(t("createdNotice")); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to create API key."); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("unableCreate")); }
     finally { setBusy(false); }
   }
 
@@ -70,7 +70,7 @@ export function APIKeysPage() {
       if (payload.key) { setOneTimeSecret(payload.key); setNotice(t("rotatedNotice")); }
       else setNotice(t("revokedNotice"));
       await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Action failed."); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("actionFailed")); }
     finally { setBusy(false); }
   }
 
@@ -84,7 +84,7 @@ export function APIKeysPage() {
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><Plus className="size-4" /> {t("createTitle")}</CardTitle></CardHeader><CardContent><form onSubmit={create} className="space-y-4">
         <div><label className="mb-1.5 block text-xs font-medium">{t("keyName")}</label><Input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={120} placeholder={t("keyNamePlaceholder")} /></div>
         <div><label className="mb-1.5 block text-xs font-medium">{t("descriptionLabel")}</label><Input value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} placeholder={t("keyDescriptionPlaceholder")} /></div>
-        <div><label className="mb-2 block text-xs font-medium">Allowed stores</label><div className="max-h-36 space-y-2 overflow-y-auto rounded-lg border p-3">{stores.length ? stores.map(store => <label key={store.id} className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={selectedStores.includes(store.id)} onChange={e => setSelectedStores(old => e.target.checked ? [...old, store.id] : old.filter(id => id !== store.id))} />{store.name}</label>) : <p className="text-xs text-slate-500">No accessible stores found.</p>}</div></div>
+        <div><label className="mb-2 block text-xs font-medium">{t("allowedStores")}</label><div className="max-h-36 space-y-2 overflow-y-auto rounded-lg border p-3">{stores.length ? stores.map(store => <label key={store.id} className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={selectedStores.includes(store.id)} onChange={e => setSelectedStores(old => e.target.checked ? [...old, store.id] : old.filter(id => id !== store.id))} />{store.name}</label>) : <p className="text-xs text-slate-500">{t("noAccessibleStores")}</p>}</div></div>
         <div><label className="mb-2 block text-xs font-medium">{t("permissions")}</label><div className="grid grid-cols-2 gap-2">{scopeOptions.map(scope => <label key={scope} className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={scopes.includes(scope)} onChange={e => setScopes(old => e.target.checked ? [...old, scope] : old.filter(x => x !== scope))} />{scope}</label>)}</div></div>
         <div><label className="mb-1.5 block text-xs font-medium">{t("expiration")}</label><Input type="datetime-local" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} /></div>
         <Button type="submit" disabled={busy || !name.trim() || scopes.length === 0 || selectedStores.length === 0}><KeyRound className="size-4" /> {busy ? t("working") : t("generate")}</Button>
@@ -92,7 +92,7 @@ export function APIKeysPage() {
       <Card><CardHeader><CardTitle>{t("existingTitle")}</CardTitle></CardHeader><CardContent>
         {loading ? <p className="py-8 text-center text-sm text-slate-500">{t("loading")}</p> : items.length === 0 ? <div className="py-8 text-center text-sm text-slate-500">{t("noKeys")}</div> :
           <div className="space-y-3">{items.map(item => <div key={item.id} className="rounded-xl border border-border p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-900">{item.name}</p><p className="mt-1 font-mono text-xs text-slate-500">{item.key_prefix}••••••••</p><p className="mt-2 text-xs text-slate-500">Stores: {item.store_ids.length} · {t("scopes")}: {item.scopes.join(", ")}</p><p className="mt-1 text-xs text-slate-500">{t("created")} {new Date(item.created_at).toLocaleString()} · {t("lastUsed")} {item.last_used_at ? new Date(item.last_used_at).toLocaleString() : t("never")}</p>{item.expires_at ? <p className="mt-1 text-xs text-slate-500">{t("expires")} {new Date(item.expires_at).toLocaleString()}</p> : null}</div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-900">{item.name}</p><p className="mt-1 font-mono text-xs text-slate-500">{item.key_prefix}••••••••</p><p className="mt-2 text-xs text-slate-500">{t("storesCountLabel", { count: item.store_ids.length })} · {t("scopes")}: {item.scopes.join(", ")}</p><p className="mt-1 text-xs text-slate-500">{t("created")} {new Date(item.created_at).toLocaleString()} · {t("lastUsed")} {item.last_used_at ? new Date(item.last_used_at).toLocaleString() : t("never")}</p>{item.expires_at ? <p className="mt-1 text-xs text-slate-500">{t("expires")} {new Date(item.expires_at).toLocaleString()}</p> : null}</div>
               <span className={"rounded-full px-2.5 py-1 text-[11px] font-semibold " + (item.revoked_at ? "bg-slate-100 text-slate-500" : "bg-emerald-50 text-emerald-700")}>{item.revoked_at ? t("revoked") : t("active")}</span></div>
             {!item.revoked_at ? <div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" disabled={busy} onClick={() => void action(item.id, "rotate")}><RefreshCw className="size-3.5" /> {t("rotate")}</Button><Button size="sm" variant="danger" disabled={busy} onClick={() => void action(item.id, "revoke")}><Ban className="size-3.5" /> {t("revoke")}</Button></div> : null}
           </div>)}</div>}
