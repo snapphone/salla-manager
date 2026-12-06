@@ -65,7 +65,7 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }, [apiFetch, fromDate, selectedStoreIds, toDate]);
+  }, [apiFetch, fromDate, selectedStoreIds, toDate, t]);
 
   useEffect(() => { void load(); }, [load]);
 
