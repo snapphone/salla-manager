@@ -1,0 +1,30 @@
+{
+  "Dashboard": {
+    "workspace": "Workspace",
+    "overview": "Overview",
+    "stores": "Stores",
+    "operations": "Operations",
+    "products": "Products",
+    "inventory": "Inventory",
+    "orders": "Orders",
+    "customers": "Customers",
+    "analytics": "Analytics",
+    "administration": "Administration",
+    "team": "Team",
+    "activityLogs": "Activity logs",
+    "settings": "Settings",
+    "teamPermissions": "Team & permissions",
+    "centralOperations": "CENTRAL OPERATIONS",
+    "signOut": "Sign out",
+    "superAdmin": "Super Admin",
+    "staffAccount": "Staff account",
+    "centralVisibility": "Centralized visibility across your Salla stores",
+    "closeNavigation": "Close navigation",
+    "openNavigation": "Open navigation",
+    "signedIn": "Signed in",
+    "switchToArabic": "Switch language to Arabic",
+    "switchToEnglish": "Switch language to English",
+    "arabic": "العربية",
+    "english": "English"
+  }
+}
