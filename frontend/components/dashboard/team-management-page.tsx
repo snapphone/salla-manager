@@ -99,7 +99,7 @@ export function TeamManagementPage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("unableLoad"));
     }
-  }, [apiFetch, canManage, selectedRoleId]);
+  }, [apiFetch, canManage, selectedRoleId, t]);
 
   useEffect(() => { void loadRolePermissions(); }, [loadRolePermissions]);
 
