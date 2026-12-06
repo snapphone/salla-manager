@@ -3,7 +3,7 @@ import secrets
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -22,41 +22,73 @@ def verify_agent_api_key(x_api_key: str = Header(..., alias="X-API-Key")) -> boo
     return True
 
 
+def _escape_like(value: str) -> str:
+    """Treat user-provided LIKE metacharacters as literal search characters."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _product_search_filter(query: str):
+    """Match every query word across product and variant searchable fields."""
+    searchable_fields = (
+        Product.name,
+        Product.description,
+        Product.salla_product_id,
+    )
+    variant_match = lambda pattern: Product.variants.any(
+        or_(
+            ProductVariant.sku.ilike(pattern, escape="\\"),
+            ProductVariant.barcode.ilike(pattern, escape="\\"),
+            ProductVariant.name.ilike(pattern, escape="\\"),
+        )
+    )
+
+    # AND between words, OR between searchable fields. This supports natural
+    # multi-word queries without requiring the exact phrase to be contiguous.
+    word_filters = []
+    for word in query.split():
+        pattern = f"%{_escape_like(word)}%"
+        word_filters.append(
+            or_(
+                *(field.ilike(pattern, escape="\\") for field in searchable_fields),
+                variant_match(pattern),
+            )
+        )
+    return and_(*word_filters)
+
+
 @router.get("/products")
 def list_agent_products(
     store_id: UUID = Query(..., description="Internal Salla Manager store UUID"),
-    q: str | None = Query(default=None, min_length=1, max_length=200),
+    q: str | None = Query(default=None, max_length=200),
     status_filter: str | None = Query(default=None, alias="status", min_length=1, max_length=50),
-    # is_active: bool | None = None,
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0, le=1_000_000),
     authenticated: bool = Depends(verify_agent_api_key),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Return products for exactly one active store to an authenticated AI agent.
+    """Return a paginated product catalog for exactly one active store.
 
-    A store UUID is mandatory; this endpoint never performs an implicit
-    all-stores query. Keep API keys server-side (for example, in n8n credentials).
+    Search supports product name, description, Salla product ID, variant name,
+    SKU and barcode. A store UUID is mandatory; no all-stores query is allowed.
     """
     store = db.get(Store, store_id)
     if store is None or not store.is_active:
         raise HTTPException(status_code=404, detail="Store not found")
 
-    filters = [Product.store_id == store_id]
-    if q:
-        term = f"%{q.strip()}%"
-        filters.append(or_(
-            Product.name.ilike(term),
-            Product.salla_product_id.ilike(term),
-            Product.variants.any(ProductVariant.sku.ilike(term)),
-            Product.variants.any(ProductVariant.barcode.ilike(term)),
-        ))
+    normalized_query = " ".join(q.split()) if q and q.strip() else None
+    filters = [
+        Product.store_id == store_id,
+        Product.is_active.is_(True),
+    ]
+
+    if normalized_query:
+        filters.append(_product_search_filter(normalized_query))
     if status_filter:
         filters.append(Product.status == status_filter.strip())
-    # if is_active is not None:
-    filters.append(Product.is_active.is_(True))# only pub products 
 
-    total = db.scalar(select(func.count(Product.id)).where(*filters)) or 0
+    total = db.scalar(
+        select(func.count(Product.id)).where(*filters)
+    ) or 0
     products = db.scalars(
         _base_statement(store_id)
         .where(*filters)
@@ -67,11 +99,6 @@ def list_agent_products(
 
     return {
         "success": True,
-        # "store": {
-        #     "id": str(store.id),
-        #     "name": store.name,
-        #     "currency_code": store.currency_code,
-        # }, dont show store, keep this commented
         "items": [_product_payload(product) for product in products],
         "pagination": {
             "limit": limit,
