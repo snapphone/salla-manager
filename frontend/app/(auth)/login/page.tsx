@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LockKeyhole, Store } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LanguageSwitcher } from "@/components/ui/language-switcher";
 
 export default function LoginPage() {
+  const t = useTranslations("UI.Login");
   const router = useRouter();
   const { login, isAuthenticated, isLoading } = useAuth();
   const [email, setEmail] = useState("");
@@ -23,7 +26,7 @@ export default function LoginPage() {
       await login(email.trim(), password);
       router.replace("/dashboard");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to sign in");
+      setError(cause instanceof Error ? cause.message : t("signIn"));
     } finally {
       setSubmitting(false);
     }
@@ -53,7 +56,7 @@ export default function LoginPage() {
             Manage your Salla operations with clarity.
           </h1>
           <p className="mt-6 max-w-lg text-base leading-8 text-slate-300">
-            A secure workspace for products, stock, orders, customers, and your
+            {t("heroDescription")} {""}
             team across independent stores.
           </p>
         </div>
@@ -62,8 +65,9 @@ export default function LoginPage() {
         <div className="absolute -right-8 top-[42%] size-64 rounded-full border border-blue-300/20" />
       </section>
 
-      <section className="flex items-center justify-center px-6 py-12">
+      <section className="relative flex items-center justify-center px-4 py-16 sm:px-6 sm:py-12">
         <div className="w-full max-w-md">
+          <div className="absolute end-4 top-4 sm:end-6 sm:top-6"><LanguageSwitcher /></div>
           <div className="mb-10 flex items-center gap-3 lg:hidden">
             <div className="flex size-10 items-center justify-center rounded-xl bg-blue-600 text-white">
               <Store className="size-5" />
@@ -76,7 +80,7 @@ export default function LoginPage() {
               Sign in to your workspace
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-500">
-              Use your platform staff account. Salla customer accounts do not
+              {t("signInDescription")} {""}
               provide dashboard access.
             </p>
           </div>
@@ -101,13 +105,13 @@ export default function LoginPage() {
                 Password
               </label>
               <div className="relative">
-                <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                <LockKeyhole className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                 <Input
                   id="password"
                   type="password"
                   autoComplete="current-password"
-                  placeholder="Enter your password"
-                  className="pl-10"
+                  placeholder=t("enterPassword")
+                  className="ps-10"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
@@ -120,7 +124,7 @@ export default function LoginPage() {
               </div>
             ) : null}
             <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting ? "Signing in…" : "Sign in"}
+              {submitting ? t("signingIn") : t("signIn")}
               {!submitting ? <ArrowRight className="size-4" /> : null}
             </Button>
           </form>
