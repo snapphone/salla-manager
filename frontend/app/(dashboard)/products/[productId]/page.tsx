@@ -83,7 +83,7 @@ export default function ProductDetailsPage() {
     } finally {
       setLoading(false);
     }
-  }, [apiFetch, params.productId, storeId]);
+  }, [apiFetch, params.productId, storeId, t]);
 
   useEffect(() => { void load(); }, [load]);
 
