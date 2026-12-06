@@ -25,7 +25,8 @@
     "switchToArabic": "تغيير اللغة إلى العربية",
     "switchToEnglish": "Switch language to English",
     "arabic": "العربية",
-    "english": "English"
+    "english": "English",
+    "offers": "العروض والخصومات"
   },
   "UI": {
     "Common": {
@@ -485,6 +486,39 @@
       "unableLoad": "تعذر تحميل المتجر",
       "unableUpdate": "تعذر تحديث المتجر",
       "notAvailable": "غير متاح"
+    },
+    "OffersPage": {
+      "eyebrow": "التسويق",
+      "title": "العروض والخصومات",
+      "description": "إدارة كوبونات الخصم والعروض الخاصة لكل متجر متصل بسلة.",
+      "total": "إجمالي الحملات",
+      "active": "الحملات النشطة",
+      "uses": "مرات الاستخدام",
+      "coupons": "كوبونات الخصم",
+      "specialOffers": "العروض الخاصة",
+      "create": "إنشاء جديد",
+      "searchCoupons": "ابحث عن كوبون…",
+      "couponCode": "كود الخصم",
+      "offerName": "اسم العرض",
+      "discountType": "نوع الخصم",
+      "percentage": "نسبة مئوية",
+      "fixed": "مبلغ ثابت",
+      "discountAmount": "قيمة الخصم",
+      "expiryDate": "تاريخ الانتهاء",
+      "saving": "جارٍ الحفظ…",
+      "save": "حفظ",
+      "created": "تم إنشاء الحملة في سلة.",
+      "deleted": "تم حذف الحملة من سلة.",
+      "delete": "حذف",
+      "confirmDelete": "هل تريد حذف هذه الحملة من متجر سلة؟",
+      "actionFailed": "تعذر تنفيذ الإجراء.",
+      "loadFailed": "تعذر تحميل الحملات.",
+      "saveFailed": "تعذر حفظ الحملة.",
+      "emptyTitle": "لا توجد حملات تسويقية",
+      "emptyDescription": "أنشئ أول كوبون أو عرض خاص لهذا المتجر.",
+      "name": "الاسم / الكود",
+      "discount": "الخصم",
+      "scopeNote": "تُنفذ العمليات عبر واجهة Salla الرسمية وتتطلب صلاحيات OAuth التسويقية المناسبة."
     }
   }
 }
