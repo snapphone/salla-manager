@@ -25,7 +25,8 @@
     "switchToArabic": "Switch language to Arabic",
     "switchToEnglish": "Switch language to English",
     "arabic": "العربية",
-    "english": "English"
+    "english": "English",
+    "offers": "Offers & Discounts"
   },
   "UI": {
     "Common": {
@@ -485,6 +486,39 @@
       "unableLoad": "Unable to load store",
       "unableUpdate": "Unable to update store",
       "notAvailable": "Not available"
+    },
+    "OffersPage": {
+      "eyebrow": "Marketing",
+      "title": "Offers & Discounts",
+      "description": "Manage Salla coupons and special offers for each connected store.",
+      "total": "Total campaigns",
+      "active": "Active campaigns",
+      "uses": "Redemptions",
+      "coupons": "Discount coupons",
+      "specialOffers": "Special offers",
+      "create": "Create",
+      "searchCoupons": "Search coupons…",
+      "couponCode": "Coupon code",
+      "offerName": "Offer name",
+      "discountType": "Discount type",
+      "percentage": "Percentage",
+      "fixed": "Fixed amount",
+      "discountAmount": "Discount amount",
+      "expiryDate": "Expiry date",
+      "saving": "Saving…",
+      "save": "Save",
+      "created": "Campaign created in Salla.",
+      "deleted": "Campaign deleted in Salla.",
+      "delete": "Delete",
+      "confirmDelete": "Delete this campaign from the Salla store?",
+      "actionFailed": "Unable to complete the action.",
+      "loadFailed": "Unable to load campaigns.",
+      "saveFailed": "Unable to save campaign.",
+      "emptyTitle": "No marketing campaigns",
+      "emptyDescription": "Create the first coupon or special offer for this store.",
+      "name": "Name / code",
+      "discount": "Discount",
+      "scopeNote": "Operations use the official Salla API and require the corresponding marketing OAuth scopes."
     }
   }
 }
