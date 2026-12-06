@@ -29,6 +29,10 @@ def require_store_access(
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Inactive user")
 
+    api_key_store_ids = getattr(user, "_api_key_store_ids", None)
+    if api_key_store_ids is not None and str(store_id) not in api_key_store_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Store not found")
+
     store_is_active = db.scalar(
         select(Store.is_active).where(Store.id == store_id)
     )
@@ -54,6 +58,9 @@ def has_permission(db: Session, *, user: User, permission_key: str) -> bool:
     """Check a permission inherited through any role assigned to the user."""
     if not user.is_active:
         return False
+    api_key_scopes = getattr(user, "_api_key_scopes", None)
+    if api_key_scopes is not None:
+        return permission_key in api_key_scopes
     if user.is_platform_admin:
         return True
 
