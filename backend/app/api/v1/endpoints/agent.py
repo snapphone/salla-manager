@@ -27,7 +27,7 @@ def list_agent_products(
     store_id: UUID = Query(..., description="Internal Salla Manager store UUID"),
     q: str | None = Query(default=None, min_length=1, max_length=200),
     status_filter: str | None = Query(default=None, alias="status", min_length=1, max_length=50),
-    is_active: bool | None = None,
+    # is_active: bool | None = None,
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0, le=1_000_000),
     authenticated: bool = Depends(verify_agent_api_key),
@@ -53,8 +53,8 @@ def list_agent_products(
         ))
     if status_filter:
         filters.append(Product.status == status_filter.strip())
-    if is_active is not None:
-        filters.append(Product.is_active.is_(is_active))
+    # if is_active is not None:
+    filters.append(Product.is_active.is_(True))# only pub products 
 
     total = db.scalar(select(func.count(Product.id)).where(*filters)) or 0
     products = db.scalars(
