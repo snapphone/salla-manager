@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, RefreshCw, Save, Store as StoreIcon } from "lucide-react";
 import { useParams } from "next/navigation";
@@ -34,16 +34,18 @@ type StoreConnection = {
   access_token_expires_at?: string | null;
 };
 
-function formatDate(value?: string | null, unavailable = "Not available") {
+function formatDate(value: string | null | undefined, locale: string, unavailable = "Not available") {
   if (!value) return unavailable;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? unavailable : new Intl.DateTimeFormat(undefined, {
+  return Number.isNaN(date.getTime()) ? unavailable : new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
 }
 
 export default function StoreDetailsPage() {
+  const locale = useLocale();
+  const dateLocale = locale === "ar" ? "ar-SA" : "en-US";
   const t = useTranslations("UI.StoreDetail");
   const common = useTranslations("UI.Common");
   const params = useParams<{ storeId: string }>();
@@ -209,7 +211,7 @@ export default function StoreDetailsPage() {
               <CardContent className="space-y-3 text-sm">
                 <div className="flex justify-between gap-4"><span className="text-slate-500">{t("merchantId")}</span><span className="break-all text-right font-mono text-xs text-slate-700">{store.salla_store_id || "—"}</span></div>
                 <div className="flex justify-between gap-4"><span className="text-slate-500">{t("externalAccount")}</span><span className="break-all text-right font-mono text-xs text-slate-700">{connection?.external_account_id || "—"}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("tokenExpires")}</span><span className="text-right text-xs text-slate-700">{formatDate(connection?.access_token_expires_at, t("notAvailable"))}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("tokenExpires")}</span><span className="text-right text-xs text-slate-700">{formatDate(connection?.access_token_expires_at, dateLocale, t("notAvailable"))}</span></div>
                 <div className="border-t border-slate-100 pt-3">
                   <p className="mb-2 text-xs font-medium text-slate-500">{t("grantedScopes")}</p>
                   {connection?.granted_scopes?.length ? <div className="flex flex-wrap gap-1.5">{connection.granted_scopes.map((scope) => <Badge key={scope} variant="muted">{scope}</Badge>)}</div> : <p className="text-xs text-slate-400">{t("noScopes")}</p>}
@@ -222,8 +224,8 @@ export default function StoreDetailsPage() {
               <CardHeader><CardTitle>{t("recordInfo")}</CardTitle></CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <div className="flex justify-between gap-4"><span className="text-slate-500">{t("storeId")}</span><span className="break-all text-right font-mono text-[11px] text-slate-600">{store.id}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("created")}</span><span className="text-right text-xs text-slate-700">{formatDate(store.created_at, t("notAvailable"))}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("lastUpdated")}</span><span className="text-right text-xs text-slate-700">{formatDate(store.updated_at, t("notAvailable"))}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("created")}</span><span className="text-right text-xs text-slate-700">{formatDate(store.created_at, dateLocale, t("notAvailable"))}</span></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">{t("lastUpdated")}</span><span className="text-right text-xs text-slate-700">{formatDate(store.updated_at, dateLocale, t("notAvailable"))}</span></div>
                 <div className="flex justify-between gap-4"><span className="text-slate-500">{t("recordStatus")}</span><Badge variant={store.is_active ? "success" : "muted"}>{store.is_active ? common("active") : common("inactive")}</Badge></div>
               </CardContent>
             </Card>
