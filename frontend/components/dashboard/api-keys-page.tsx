@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Copy, KeyRound, Plus, RefreshCw, ShieldCheck, Ban } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ type APIKey = { id: string; name: string; description?: string | null; key_prefi
 const scopeOptions = ["stores.read", "products.read", "inventory.read", "orders.read", "customers.read", "analytics.read"];
 
 export function APIKeysPage() {
+  const locale = useLocale();
+  const dateLocale = locale === "ar" ? "ar-SA" : "en-US";
   const t = useTranslations("UI.ApiKeysPage");
   const { apiFetch } = useAuth();
   const [items, setItems] = useState<APIKey[]>([]);
@@ -92,7 +94,7 @@ export function APIKeysPage() {
       <Card><CardHeader><CardTitle>{t("existingTitle")}</CardTitle></CardHeader><CardContent>
         {loading ? <p className="py-8 text-center text-sm text-slate-500">{t("loading")}</p> : items.length === 0 ? <div className="py-8 text-center text-sm text-slate-500">{t("noKeys")}</div> :
           <div className="space-y-3">{items.map(item => <div key={item.id} className="rounded-xl border border-border p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-900">{item.name}</p><p className="mt-1 font-mono text-xs text-slate-500">{item.key_prefix}••••••••</p><p className="mt-2 text-xs text-slate-500">{t("storesCountLabel", { count: item.store_ids.length })} · {t("scopes")}: {item.scopes.join(", ")}</p><p className="mt-1 text-xs text-slate-500">{t("created")} {new Date(item.created_at).toLocaleString()} · {t("lastUsed")} {item.last_used_at ? new Date(item.last_used_at).toLocaleString() : t("never")}</p>{item.expires_at ? <p className="mt-1 text-xs text-slate-500">{t("expires")} {new Date(item.expires_at).toLocaleString()}</p> : null}</div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-900">{item.name}</p><p className="mt-1 font-mono text-xs text-slate-500">{item.key_prefix}••••••••</p><p className="mt-2 text-xs text-slate-500">{t("storesCountLabel", { count: item.store_ids.length })} · {t("scopes")}: {item.scopes.join(", ")}</p><p className="mt-1 text-xs text-slate-500">{t("created")} {new Date(item.created_at).toLocaleString(dateLocale)} · {t("lastUsed")} {item.last_used_at ? new Date(item.last_used_at).toLocaleString(dateLocale) : t("never")}</p>{item.expires_at ? <p className="mt-1 text-xs text-slate-500">{t("expires")} {new Date(item.expires_at).toLocaleString(dateLocale)}</p> : null}</div>
               <span className={"rounded-full px-2.5 py-1 text-[11px] font-semibold " + (item.revoked_at ? "bg-slate-100 text-slate-500" : "bg-emerald-50 text-emerald-700")}>{item.revoked_at ? t("revoked") : t("active")}</span></div>
             {!item.revoked_at ? <div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" disabled={busy} onClick={() => void action(item.id, "rotate")}><RefreshCw className="size-3.5" /> {t("rotate")}</Button><Button size="sm" variant="danger" disabled={busy} onClick={() => void action(item.id, "revoke")}><Ban className="size-3.5" /> {t("revoke")}</Button></div> : null}
           </div>)}</div>}
