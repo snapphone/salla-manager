@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Save, Settings, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { Save, Settings, RefreshCw, KeyRound } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -102,7 +103,7 @@ export function StoreSettingsPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Administration" title="Store settings" description="Read and update JSON settings for a selected store." action={<Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button>} />
+      <PageHeading eyebrow="Administration" title="Store settings" description="Read and update JSON settings for a selected store." action={<div className="flex gap-2"><Button asChild variant="secondary"><Link href="/api-keys"><KeyRound className="size-4" /> API keys</Link></Button><Button variant="secondary" onClick={() => void load()} disabled={loading}><RefreshCw className="size-4" /> Refresh</Button></div>} />
       <div className="mb-5 max-w-sm">
         <label htmlFor="settings-store" className="mb-2 block text-xs font-semibold text-slate-600">Store</label>
         <Select id="settings-store" className="w-full" value={storeId} onChange={(event) => setStoreId(event.target.value)} disabled={storesLoading || !stores.length}>
