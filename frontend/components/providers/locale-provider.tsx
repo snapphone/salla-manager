@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 export type Locale = "en" | "ar";
 
-const messages: Record<string, { en: string; ar: string }> = {
+const messages: Record<string, { en: string; ar: string }> = {\n  "Workspace": { en: "Workspace", ar: "مساحة العمل" },\n  "Overview": { en: "Overview", ar: "نظرة عامة" },\n  "Stores": { en: "Stores", ar: "المتاجر" },\n  "Operations": { en: "Operations", ar: "العمليات" },\n  "Products": { en: "Products", ar: "المنتجات" },\n  "Inventory": { en: "Inventory", ar: "المخزون" },\n  "Orders": { en: "Orders", ar: "الطلبات" },\n  "Customers": { en: "Customers", ar: "العملاء" },\n  "Analytics": { en: "Analytics", ar: "التحليلات" },\n  "Administration": { en: "Administration", ar: "الإدارة" },\n  "Team": { en: "Team", ar: "الفريق" },\n  "Activity logs": { en: "Activity logs", ar: "سجل النشاط" },\n  "Settings": { en: "Settings", ar: "الإعدادات" },\n  "Team & permissions": { en: "Team & permissions", ar: "الفريق والصلاحيات" },
   workspace: { en: "Workspace", ar: "مساحة العمل" },
   overview: { en: "Overview", ar: "نظرة عامة" },
   stores: { en: "Stores", ar: "المتاجر" },
