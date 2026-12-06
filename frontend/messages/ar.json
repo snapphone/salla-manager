@@ -131,7 +131,8 @@
       "enterPassword": "أدخل كلمة المرور",
       "signingIn": "جارٍ تسجيل الدخول…",
       "signIn": "تسجيل الدخول",
-      "accessControlled": "يخضع الوصول للدور المخصص لك وصلاحيات المتاجر."
+      "accessControlled": "يخضع الوصول للدور المخصص لك وصلاحيات المتاجر.",
+      "unableSignIn": "تعذر تسجيل الدخول"
     },
     "StoresPage": {
       "description": "إدارة متاجر سلة المستقلة المرتبطة بمساحة العمل المركزية.",
@@ -247,7 +248,12 @@
       "storeOperations": "عمليات المتجر",
       "filterOrderStatus": "تصفية حسب حالة الطلب…",
       "pageRecords": "سجلات في هذه الصفحة",
-      "currency": "العملة"
+      "currency": "العملة",
+      "syncSuffix": "مزامنة",
+      "completed": "مكتمل",
+      "failed": "فشل",
+      "queued": "قيد الانتظار",
+      "running": "قيد التنفيذ"
     },
     "AnalyticsPage": {
       "eyebrow": "الرؤى",
