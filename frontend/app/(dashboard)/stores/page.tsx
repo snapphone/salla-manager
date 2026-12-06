@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Plus, RefreshCw, Search, Store as StoreIcon } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
@@ -15,6 +16,8 @@ import { Input } from "@/components/ui/input";
 type ConnectionFilter = "all" | "connected" | "not_connected" | "reauthorization_required";
 
 export default function StoresPage() {
+  const t = useTranslations("UI.StoresPage");
+  const common = useTranslations("UI.Common");
   const { stores, isLoading, error, refresh } = useStores();
   const { apiFetch } = useAuth();
   const [name, setName] = useState("");
@@ -71,7 +74,7 @@ export default function StoresPage() {
       setMerchantId("");
       setDomain("");
       setCurrency("SAR");
-      setNotice("Store record created. Complete Salla app authorization to activate its connection.");
+      setNotice(t("storeCreatedNotice"));
       await refresh();
     } catch (cause) {
       setFormError(cause instanceof Error ? cause.message : "Unable to create store");
@@ -82,8 +85,8 @@ export default function StoresPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Workspace" title="Stores" description="Manage the independent Salla stores connected to your central workspace."
-        action={<Button variant="secondary" onClick={() => void refresh()} disabled={isLoading}><RefreshCw className="size-4" /> Refresh</Button>} />
+      <PageHeading eyebrow="Workspace" title={common("stores")} description={t("description")}
+        action={<Button variant="secondary" onClick={() => void refresh()} disabled={isLoading}><RefreshCw className="size-4" /> {common("refresh")}</Button>} />
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       {formError ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{formError}</div> : null}
       {notice ? <div role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div> : null}
@@ -94,7 +97,7 @@ export default function StoresPage() {
             <div><label htmlFor="store-name" className="mb-1.5 block text-xs font-medium text-slate-600">Store name</label><Input id="store-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={200} /></div>
             <div><label htmlFor="merchant-id" className="mb-1.5 block text-xs font-medium text-slate-600">Salla merchant ID</label><Input id="merchant-id" value={merchantId} onChange={(event) => setMerchantId(event.target.value)} maxLength={100} required /></div>
             <div><label htmlFor="store-domain" className="mb-1.5 block text-xs font-medium text-slate-600">Store domain (optional)</label><Input id="store-domain" value={domain} onChange={(event) => setDomain(event.target.value)} maxLength={255} placeholder="store.salla.sa" /></div>
-            <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><label htmlFor="store-currency" className="mb-1.5 block text-xs font-medium text-slate-600">Currency</label><Input id="store-currency" value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3} required /></div><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Add store"}</Button></div>
+            <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><label htmlFor="store-currency" className="mb-1.5 block text-xs font-medium text-slate-600">Currency</label><Input id="store-currency" value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3} required /></div><Button type="submit" disabled={saving}>{saving ? common("saving") : t("addStore")}</Button></div>
           </form>
           <p className="mt-3 text-[11px] text-slate-400">Salla authorization can also create the store record automatically when the merchant installs your app.</p>
         </CardContent>
@@ -110,22 +113,22 @@ export default function StoresPage() {
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-sm font-semibold text-slate-900">Store directory</h2><p className="mt-1 text-xs text-slate-500">{filteredStores.length} of {stores.length} stores</p></div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative sm:w-64"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><Input aria-label="Search stores" className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, merchant ID, domain" /></div>
-            <select aria-label="Filter by connection" value={connectionFilter} onChange={(event) => setConnectionFilter(event.target.value as ConnectionFilter)} className="h-10 rounded-lg border border-border bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
-              <option value="all">All connections</option>
-              <option value="connected">Connected</option>
-              <option value="not_connected">Not connected</option>
-              <option value="reauthorization_required">Reauthorization required</option>
+            <div className="relative sm:w-64"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><Input aria-label={t("searchStores")} className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("searchPlaceholder")} /></div>
+            <select aria-label={t("filterConnection")} value={connectionFilter} onChange={(event) => setConnectionFilter(event.target.value as ConnectionFilter)} className="h-10 rounded-lg border border-border bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+              <option value="all">{t("allConnections")}</option>
+              <option value="connected">{common("connected")}</option>
+              <option value="not_connected">{common("notConnected")}</option>
+              <option value="reauthorization_required">{common("reauthorizationRequired")}</option>
             </select>
           </div>
         </div>
         {error ? <div className="py-10 text-center text-sm text-slate-500">Store records could not be loaded.</div> : isLoading ? <div className="py-14 text-center text-sm text-slate-400">Loading stores…</div> :
-          stores.length === 0 ? <EmptyState icon={StoreIcon} title="No stores found" description="When a Salla store is authorized or assigned to your account, it will appear here." /> :
+          stores.length === 0 ? <EmptyState icon={StoreIcon} title={t("noStoresFound")} description={t("noStoresDescription")} /> :
           filteredStores.length === 0 ? <div className="py-12 text-center"><p className="text-sm font-medium text-slate-700">No matching stores</p><p className="mt-1 text-xs text-slate-500">Try another search term or connection filter.</p><Button className="mt-3" variant="secondary" size="sm" onClick={() => { setSearch(""); setConnectionFilter("all"); }}>Clear filters</Button></div> :
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead><tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                <th className="pb-3 pr-4">Store name</th><th className="pb-3 pr-4">Salla merchant ID</th><th className="pb-3 pr-4">Domain</th><th className="pb-3 pr-4">Currency</th><th className="pb-3 pr-4">Connection</th><th className="pb-3"> </th>
+                <th className="pb-3 pr-4">{t("storeName")}</th><th className="pb-3 pr-4">{t("merchantId")}</th><th className="pb-3 pr-4">{common("domain")}</th><th className="pb-3 pr-4">{common("currency")}</th><th className="pb-3 pr-4">{t("connection")}</th><th className="pb-3"> </th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredStores.map((store) => <tr key={store.id}>
@@ -133,7 +136,7 @@ export default function StoresPage() {
                   <td className="py-4 pr-4 font-mono text-xs text-slate-500">{store.salla_store_id || "—"}</td>
                   <td className="py-4 pr-4 text-slate-600">{store.domain || "—"}</td>
                   <td className="py-4 pr-4 text-slate-600">{store.currency_code}</td>
-                  <td className="py-4 pr-4"><Badge variant={store.connected === true ? "success" : store.connected === false ? "warning" : "muted"}>{store.connected === true ? "Connected" : store.connection_status === "reauthorization_required" ? "Reauthorization required" : store.connection_status === "not_connected" ? "Not connected" : store.connection_status?.replaceAll("_", " ") || "Unknown"}</Badge></td>
+                  <td className="py-4 pr-4"><Badge variant={store.connected === true ? "success" : store.connected === false ? "warning" : "muted"}>{store.connected === true ? "Connected" : store.connection_status === "reauthorization_required" ? common("reauthorizationRequired") : store.connection_status === "not_connected" ? common("notConnected") : store.connection_status?.replaceAll("_", " ") || "Unknown"}</Badge></td>
                   <td className="py-4 text-right"><Link href={"/stores/" + store.id} className="text-xs font-semibold text-blue-700 hover:underline">Manage store</Link></td>
                 </tr>)}
               </tbody>
