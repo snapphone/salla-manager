@@ -112,7 +112,9 @@
       "metricsExplanation": "تُقرأ مؤشرات النظرة العامة من واجهة التقارير وتعكس السجلات المتزامنة في قاعدة البيانات. تتوفر إجماليات الإيرادات حسب العملة وتوزيعات حالات الطلبات في صفحة التحليلات.",
       "viewProducts": "عرض المنتجات",
       "viewOrders": "عرض الطلبات",
-      "viewAnalytics": "عرض التحليلات"
+      "viewAnalytics": "عرض التحليلات",
+      "overview": "نظرة عامة",
+      "ordersDateRange": "الطلبات: {from} إلى {to}"
     },
     "Login": {
       "centralStoreOperations": "إدارة المتاجر المركزية",
@@ -334,7 +336,10 @@
       "unableLoad": "تعذر تحميل مفاتيح API.",
       "unableCreate": "تعذر إنشاء مفتاح API.",
       "actionFailed": "فشل تنفيذ الإجراء.",
-      "refresh": "تحديث"
+      "refresh": "تحديث",
+      "allowedStores": "المتاجر المسموح بها",
+      "noAccessibleStores": "لم يتم العثور على متاجر يمكن الوصول إليها.",
+      "storesCountLabel": "المتاجر: {count}"
     },
     "SettingsPage": {
       "eyebrow": "الإدارة",
