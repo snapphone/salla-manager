@@ -112,7 +112,9 @@
       "metricsExplanation": "Overview figures are read from the reporting API and reflect synchronized database records. Currency-specific revenue totals and order status breakdowns are available in Analytics.",
       "viewProducts": "View products",
       "viewOrders": "View orders",
-      "viewAnalytics": "View analytics"
+      "viewAnalytics": "View analytics",
+      "overview": "Overview",
+      "ordersDateRange": "Orders: {from} to {to}"
     },
     "Login": {
       "centralStoreOperations": "Central store operations",
@@ -334,7 +336,10 @@
       "unableLoad": "Unable to load API keys.",
       "unableCreate": "Unable to create API key.",
       "actionFailed": "Action failed.",
-      "refresh": "Refresh"
+      "refresh": "Refresh",
+      "allowedStores": "Allowed stores",
+      "noAccessibleStores": "No accessible stores found.",
+      "storesCountLabel": "Stores: {count}"
     },
     "SettingsPage": {
       "eyebrow": "Administration",
