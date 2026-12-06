@@ -89,6 +89,21 @@ html[dir="rtl"] body {
   overscroll-behavior-inline: contain;
   scrollbar-width: thin;
 }
+[dir="rtl"] .pr-3 { padding-right: 0; padding-left: 0.75rem; }
+[dir="rtl"] .pr-4 { padding-right: 0; padding-left: 1rem; }
+[dir="rtl"] .pr-5 { padding-right: 0; padding-left: 1.25rem; }
+[dir="rtl"] .pl-9 { padding-left: 0; padding-right: 2.25rem; }
+[dir="rtl"] .left-3 { left: auto; right: 0.75rem; }
+[dir="rtl"] .right-3 { right: auto; left: 0.75rem; }
+[dir="rtl"] input[type="date"],
+[dir="rtl"] input[type="datetime-local"],
+[dir="rtl"] input[type="time"] {
+  direction: ltr;
+  text-align: left;
+}
+[dir="rtl"] .overflow-x-auto > table { margin-inline: 0; }
+.min-w-0 { min-width: 0; }
+
 img, video, canvas, svg { max-width: 100%; }
 input, select, textarea { min-width: 0; max-width: 100%; }
 a, button { touch-action: manipulation; }
