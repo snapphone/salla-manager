@@ -8,12 +8,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/components/providers/auth-provider";
 
+type StoreOption = { id: string; name: string };
 type APIKey = { id: string; name: string; description?: string | null; key_prefix: string; scopes: string[]; store_ids: string[]; expires_at?: string | null; last_used_at?: string | null; revoked_at?: string | null; created_at: string };
 const scopeOptions = ["stores.read", "products.read", "inventory.read", "orders.read", "customers.read", "analytics.read"];
 
 export function APIKeysPage() {
   const { apiFetch } = useAuth();
   const [items, setItems] = useState<APIKey[]>([]);
+  const [stores, setStores] = useState<StoreOption[]>([]);
+  const [selectedStores, setSelectedStores] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -34,12 +37,20 @@ export function APIKeysPage() {
     finally { setLoading(false); }
   }, [apiFetch]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    void apiFetch("/stores", { cache: "no-store" }).then(async response => {
+      if (!response.ok) throw new Error("Unable to load stores.");
+      const data = await response.json() as StoreOption[];
+      setStores(data);
+      setSelectedStores(data.map(store => store.id));
+    }).catch(e => setError(e instanceof Error ? e.message : "Unable to load stores."));
+  }, [load, apiFetch]);
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice(""); setOneTimeSecret("");
     try {
-      const response = await apiFetch("/api-keys", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description: description || null, scopes, expires_at: expiresAt ? new Date(expiresAt).toISOString() : null }) });
+      const response = await apiFetch("/api-keys", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description: description || null, scopes, store_ids: selectedStores, expires_at: expiresAt ? new Date(expiresAt).toISOString() : null }) });
       const payload = await response.json() as { detail?: string; key?: string };
       if (!response.ok || !payload.key) throw new Error(payload.detail || "Unable to create API key.");
       setOneTimeSecret(payload.key); setName(""); setDescription(""); setExpiresAt(""); setScopes(["stores.read"]); setNotice("API key created. Copy it now; it will not be shown again."); await load();
@@ -71,14 +82,15 @@ export function APIKeysPage() {
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><Plus className="size-4" /> Create API key</CardTitle></CardHeader><CardContent><form onSubmit={create} className="space-y-4">
         <div><label className="mb-1.5 block text-xs font-medium">Key name</label><Input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={120} placeholder="e.g. n8n automation" /></div>
         <div><label className="mb-1.5 block text-xs font-medium">Description</label><Input value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} placeholder="What will use this key?" /></div>
+        <div><label className="mb-2 block text-xs font-medium">Allowed stores</label><div className="max-h-36 space-y-2 overflow-y-auto rounded-lg border p-3">{stores.length ? stores.map(store => <label key={store.id} className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={selectedStores.includes(store.id)} onChange={e => setSelectedStores(old => e.target.checked ? [...old, store.id] : old.filter(id => id !== store.id))} />{store.name}</label>) : <p className="text-xs text-slate-500">No accessible stores found.</p>}</div></div>
         <div><label className="mb-2 block text-xs font-medium">Permissions</label><div className="grid grid-cols-2 gap-2">{scopeOptions.map(scope => <label key={scope} className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={scopes.includes(scope)} onChange={e => setScopes(old => e.target.checked ? [...old, scope] : old.filter(x => x !== scope))} />{scope}</label>)}</div></div>
         <div><label className="mb-1.5 block text-xs font-medium">Expiration (optional)</label><Input type="datetime-local" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} /></div>
-        <Button type="submit" disabled={busy || !name.trim() || scopes.length === 0}><KeyRound className="size-4" /> {busy ? "Working…" : "Generate API key"}</Button>
+        <Button type="submit" disabled={busy || !name.trim() || scopes.length === 0 || selectedStores.length === 0}><KeyRound className="size-4" /> {busy ? "Working…" : "Generate API key"}</Button>
       </form></CardContent></Card>
       <Card><CardHeader><CardTitle>Existing API keys</CardTitle></CardHeader><CardContent>
         {loading ? <p className="py-8 text-center text-sm text-slate-500">Loading…</p> : items.length === 0 ? <div className="py-8 text-center text-sm text-slate-500">No API keys have been created.</div> :
           <div className="space-y-3">{items.map(item => <div key={item.id} className="rounded-xl border border-border p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-900">{item.name}</p><p className="mt-1 font-mono text-xs text-slate-500">{item.key_prefix}••••••••</p><p className="mt-2 text-xs text-slate-500">Scopes: {item.scopes.join(", ")}</p><p className="mt-1 text-xs text-slate-500">Created {new Date(item.created_at).toLocaleString()} · Last used {item.last_used_at ? new Date(item.last_used_at).toLocaleString() : "Never"}</p>{item.expires_at ? <p className="mt-1 text-xs text-slate-500">Expires {new Date(item.expires_at).toLocaleString()}</p> : null}</div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-900">{item.name}</p><p className="mt-1 font-mono text-xs text-slate-500">{item.key_prefix}••••••••</p><p className="mt-2 text-xs text-slate-500">Stores: {item.store_ids.length} · Scopes: {item.scopes.join(", ")}</p><p className="mt-1 text-xs text-slate-500">Created {new Date(item.created_at).toLocaleString()} · Last used {item.last_used_at ? new Date(item.last_used_at).toLocaleString() : "Never"}</p>{item.expires_at ? <p className="mt-1 text-xs text-slate-500">Expires {new Date(item.expires_at).toLocaleString()}</p> : null}</div>
               <span className={"rounded-full px-2.5 py-1 text-[11px] font-semibold " + (item.revoked_at ? "bg-slate-100 text-slate-500" : "bg-emerald-50 text-emerald-700")}>{item.revoked_at ? "Revoked" : "Active"}</span></div>
             {!item.revoked_at ? <div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" disabled={busy} onClick={() => void action(item.id, "rotate")}><RefreshCw className="size-3.5" /> Rotate</Button><Button size="sm" variant="danger" disabled={busy} onClick={() => void action(item.id, "revoke")}><Ban className="size-3.5" /> Revoke</Button></div> : null}
           </div>)}</div>}
