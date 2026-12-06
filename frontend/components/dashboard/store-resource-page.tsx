@@ -130,6 +130,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
   const t = useTranslations("UI.ResourcePage");
   const common = useTranslations("UI.Common");
   const config = configs[resource];
+  const description = resource === "products" ? t("productsDescription") : resource === "inventory" ? t("inventoryDescription") : resource === "orders" ? t("ordersDescription") : t("customersDescription");
   const { stores, isLoading: storesLoading } = useStores();
   const { apiFetch } = useAuth();
   const [storeId, setStoreId] = useState("");
@@ -267,7 +268,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
 
   return (
     <>
-      <PageHeading eyebrow={t("storeOperations")} title={t(resource)} description={t(resource + "Description")} />
+      <PageHeading eyebrow={t("storeOperations")} title={t(resource)} description={description} />
       <Card className="mb-5">
         <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="w-full sm:max-w-sm">
