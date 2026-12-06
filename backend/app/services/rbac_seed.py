@@ -16,6 +16,8 @@ PERMISSIONS = {
     "orders.manage": "Manage orders",
     "customers.read": "View customers",
     "analytics.read": "View analytics and reports",
+    "marketing.read": "View Salla coupons and special offers",
+    "marketing.manage": "Manage Salla coupons and special offers",
     "team.read": "View team members",
     "team.manage": "Manage team members and assignments",
     "settings.manage": "Manage store and platform settings",
@@ -27,7 +29,7 @@ ROLE_PERMISSIONS = {
     "Store Manager": {
         "stores.read", "products.read", "products.manage",
         "inventory.read", "inventory.manage", "orders.read", "orders.manage",
-        "customers.read", "analytics.read", "team.read", "settings.manage",
+        "customers.read", "analytics.read", "marketing.read", "marketing.manage", "team.read", "settings.manage",
         "audit_logs.read",
     },
     "Inventory Manager": {
