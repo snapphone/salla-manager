@@ -17,10 +17,19 @@ def upgrade() -> None:
         """).bindparams(key=key, description=description))
     op.execute("""
         INSERT INTO role_permissions (role_id, permission_id)
-        SELECT rp.role_id, p.id FROM role_permissions rp
-        JOIN permissions anchor ON anchor.id = rp.permission_id
-        JOIN permissions p ON p.key IN ('marketing.read', 'marketing.manage')
-        WHERE anchor.key = 'team.manage' ON CONFLICT DO NOTHING
+        SELECT r.id, p.id
+        FROM roles r
+        CROSS JOIN permissions p
+        WHERE r.name IN ('Admin', 'Store Manager')
+          AND p.key IN ('marketing.read', 'marketing.manage')
+        ON CONFLICT DO NOTHING
+    """)
+    op.execute("""
+        INSERT INTO role_permissions (role_id, permission_id)
+        SELECT r.id, p.id
+        FROM roles r CROSS JOIN permissions p
+        WHERE r.name = 'Viewer' AND p.key = 'marketing.read'
+        ON CONFLICT DO NOTHING
     """)
 def downgrade() -> None:
     op.execute("DELETE FROM role_permissions WHERE permission_id IN (SELECT id FROM permissions WHERE key IN ('marketing.read', 'marketing.manage'))")
