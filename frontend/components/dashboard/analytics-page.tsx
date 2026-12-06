@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { BarChart3, Package, ShoppingBag, Users, Warehouse, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -34,6 +34,8 @@ function dateString(date: Date) {
 }
 
 export default function AnalyticsPage() {
+  const locale = useLocale();
+  const dateLocale = locale === "ar" ? "ar-SA" : "en-US";
   const t = useTranslations("UI.AnalyticsPage");
   const { apiFetch } = useAuth();
   const { stores, isLoading: storesLoading } = useStores();
@@ -104,7 +106,7 @@ export default function AnalyticsPage() {
               {data.order_totals_by_currency.length === 0 ? <p className="py-8 text-center text-sm text-slate-400">{t("noDatedOrders")}</p> :
                 <div className="space-y-3">{data.order_totals_by_currency.map((item) => <div key={item.currency_code} className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
                   <div><p className="text-sm font-semibold text-slate-800">{item.currency_code}</p><p className="mt-1 text-xs text-slate-500">{item.orders_count} {t("orderCount")}</p></div>
-                  <p className="text-lg font-semibold text-slate-900">{formatCurrency(item.total_amount, item.currency_code)}</p>
+                  <p className="text-lg font-semibold text-slate-900">{formatCurrency(item.total_amount, item.currency_code, dateLocale)}</p>
                 </div>)}</div>
               }
             </CardContent></Card>
