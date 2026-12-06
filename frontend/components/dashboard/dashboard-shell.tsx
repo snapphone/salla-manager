@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocale } from "@/components/providers/locale-provider";
+import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +46,7 @@ function NavigationGroup({
 }) {
   return (
     <div className="mb-7">
-      <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{title}</p>
+      <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{t(title)}</p>
       <div className="space-y-1">
         {items.map((item) => {
           const active = pathname === item.href ||
@@ -64,7 +66,7 @@ function NavigationGroup({
             >
               <Icon className={cn("size-[17px] shrink-0 transition-colors",
                 active ? "text-blue-300" : "text-slate-500 group-hover:text-slate-300")} />
-              <span>{item.label}</span>
+              <span>{t(item.label)}</span>
               {active ? <span className="ml-auto size-1.5 rounded-full bg-blue-300" /> : null}
             </Link>
           );
@@ -75,10 +77,10 @@ function NavigationGroup({
 }
 
 export function DashboardShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = usePathname();\n  const { t, direction } = useLocale();
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const pageTitle = pageTitles[pathname] ?? "Workspace";
+  const pageTitle = t(pageTitles[pathname] ?? "workspace");
   const closeMobile = () => setMobileOpen(false);
 
   return (
@@ -91,8 +93,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
       <aside aria-label="Main navigation"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-white/[0.06] bg-sidebar px-4 pb-4 pt-5 shadow-2xl shadow-slate-950/10 transition-transform duration-200 motion-reduce:transition-none",
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+          "fixed inset-y-0 start-0 z-40 flex w-[264px] flex-col border-r border-white/[0.06] bg-sidebar px-4 pb-4 pt-5 shadow-2xl shadow-slate-950/10 transition-transform duration-200 motion-reduce:transition-none",
+          mobileOpen ? "translate-x-0" : direction === "rtl" ? "translate-x-full lg:translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}>
         <div className="mb-9 flex items-center justify-between px-2">
           <Link href="/dashboard" className="flex items-center gap-3" onClick={closeMobile}>
@@ -101,7 +103,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
             <div>
               <p className="text-sm font-semibold tracking-wide text-white">Salla Manager</p>
-              <p className="mt-0.5 text-[10px] tracking-[0.16em] text-slate-500">CENTRAL OPERATIONS</p>
+              <p className="mt-0.5 text-[10px] tracking-[0.16em] text-slate-500">{t("centralOperations")}</p>
             </div>
           </Link>
           <button type="button" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
@@ -138,7 +140,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-h-screen lg:pl-[264px]">
+      <div className="min-h-screen ltr:lg:pl-[264px] rtl:lg:pr-[264px]">
         <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-4 border-b border-border/80 bg-white/90 px-5 backdrop-blur-xl md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" aria-label="Open navigation" aria-expanded={mobileOpen}
