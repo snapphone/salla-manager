@@ -110,7 +110,10 @@ function renderCell(row: Row, key: string, currency: string, translate: (key: st
     return value ? <Badge variant="success">{translate("unlimited")}</Badge> : <Badge variant="muted">{translate("tracked")}</Badge>;
   }
   if (key === "status") {
-    return <Badge variant={String(value).toLowerCase().includes("cancel") ? "danger" : "muted"}>{String(value ?? "—")}</Badge>;
+    const normalized = String(value ?? "").toLowerCase().replaceAll(" ", "_");
+    const knownStatuses = ["active", "inactive", "pending", "processing", "completed", "failed", "cancelled", "canceled", "delivered", "refunded", "draft", "published", "hidden", "expired", "scheduled", "running", "queued"];
+    const label = knownStatuses.includes(normalized) ? translate(normalized) : String(value ?? "—");
+    return <Badge variant={normalized.includes("cancel") ? "danger" : "muted"}>{label}</Badge>;
   }
   if (key === "total_amount") {
     return <span className="font-semibold text-slate-800">{formatCurrency(String(value ?? ""), currency)}</span>;
@@ -318,7 +321,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
             <div className="space-y-2">
               {syncJobs.map((job) => (
                 <div key={job.id} className="flex flex-col gap-2 rounded-lg bg-slate-50 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-                  <div><p className="text-xs font-semibold text-slate-700">{job.job_type} {t("syncSuffix")}</p><p className="mt-1 font-mono text-[10px] text-slate-400">{job.id.slice(0, 8)} · {job.records_processed} {t("records")} · {t("attempt")} {job.attempts}</p>{job.error_message ? <p className="mt-1 text-[11px] text-rose-600">{job.error_message}</p> : null}</div>
+                  <div><p className="text-xs font-semibold text-slate-700">{["products", "inventory", "orders", "customers"].includes(job.job_type) ? t(job.job_type as never) : job.job_type} {t("syncSuffix")}</p><p className="mt-1 font-mono text-[10px] text-slate-400">{job.id.slice(0, 8)} · {job.records_processed} {t("records")} · {t("attempt")} {job.attempts}</p>{job.error_message ? <p className="mt-1 text-[11px] text-rose-600">{job.error_message}</p> : null}</div>
                   <Badge variant={job.status === "completed" ? "success" : job.status === "failed" ? "danger" : job.status === "queued" ? "warning" : "default"}>{job.status === "completed" ? t("completed") : job.status === "failed" ? t("failed") : job.status === "queued" ? t("queued") : job.status === "running" ? t("running") : job.status}</Badge>
                 </div>
               ))}
