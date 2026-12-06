@@ -1,0 +1,30 @@
+{
+  "Dashboard": {
+    "workspace": "مساحة العمل",
+    "overview": "نظرة عامة",
+    "stores": "المتاجر",
+    "operations": "العمليات",
+    "products": "المنتجات",
+    "inventory": "المخزون",
+    "orders": "الطلبات",
+    "customers": "العملاء",
+    "analytics": "التحليلات",
+    "administration": "الإدارة",
+    "team": "الفريق",
+    "activityLogs": "سجل النشاط",
+    "settings": "الإعدادات",
+    "teamPermissions": "الفريق والصلاحيات",
+    "centralOperations": "الإدارة المركزية",
+    "signOut": "تسجيل الخروج",
+    "superAdmin": "المسؤول الأعلى",
+    "staffAccount": "حساب موظف",
+    "centralVisibility": "عرض موحد لجميع متاجر سلة",
+    "closeNavigation": "إغلاق القائمة",
+    "openNavigation": "فتح القائمة",
+    "signedIn": "تم تسجيل الدخول",
+    "switchToArabic": "تغيير اللغة إلى العربية",
+    "switchToEnglish": "Switch language to English",
+    "arabic": "العربية",
+    "english": "English"
+  }
+}
