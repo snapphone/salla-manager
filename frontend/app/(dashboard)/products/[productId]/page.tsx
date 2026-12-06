@@ -101,7 +101,7 @@ export default function ProductDetailsPage() {
               <RefreshCw className={"size-4 " + (loading ? "animate-spin" : "")} /> Refresh
             </Button>
             <Link href={backHref} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-              <ArrowLeft className="size-4" /> Back to products
+              <ArrowLeft className="size-4" /> {t("back")}
             </Link>
           </div>
         }
