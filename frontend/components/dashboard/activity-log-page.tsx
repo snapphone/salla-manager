@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Activity, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -26,6 +26,8 @@ type AuditRecord = {
 };
 
 export function ActivityLogPage() {
+  const locale = useLocale();
+  const dateLocale = locale === "ar" ? "ar-SA" : "en-US";
   const t = useTranslations("UI.ActivityPage");
   const common = useTranslations("UI.Common");
   const { apiFetch } = useAuth();
@@ -92,7 +94,7 @@ export function ActivityLogPage() {
                 <p className="mt-1 break-all font-mono text-[10px] text-slate-400">{t("actor")}: {row.actor_user_id || t("system")}</p>
                 {Object.keys(row.details || {}).length ? <pre className="mt-2 max-w-3xl overflow-x-auto rounded-lg bg-slate-50 p-2 text-[10px] text-slate-500">{JSON.stringify(row.details, null, 2)}</pre> : null}
               </div>
-              <p className="shrink-0 text-xs text-slate-400">{formatDate(row.created_at)}</p>
+              <p className="shrink-0 text-xs text-slate-400">{formatDate(row.created_at, dateLocale)}</p>
             </div>)}
           </div>
         }
