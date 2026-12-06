@@ -26,7 +26,8 @@
     "switchToEnglish": "Switch language to English",
     "arabic": "العربية",
     "english": "English",
-    "offers": "العروض والخصومات"
+    "offers": "العروض والخصومات",
+    "apiKeys": "مفاتيح API"
   },
   "UI": {
     "Common": {
