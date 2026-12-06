@@ -286,10 +286,10 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
               </form>
             ) : null}
             <Button variant="secondary" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>
-              <RefreshCw className="size-4" /> Refresh
+              <RefreshCw className="size-4" /> {t("refresh")}
             </Button>
             <Button variant="ghost" onClick={() => void loadSyncJobs()} disabled={jobsLoading}>
-              Jobs
+              {t("jobs")}
             </Button>
             <Button onClick={() => void queueSync()} disabled={!storeId || syncing || selectedStore?.connected === false}>
               <RefreshCw className={"size-4 " + (syncing ? "animate-spin" : "")} />
@@ -318,8 +318,8 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
             <div className="space-y-2">
               {syncJobs.map((job) => (
                 <div key={job.id} className="flex flex-col gap-2 rounded-lg bg-slate-50 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-                  <div><p className="text-xs font-semibold text-slate-700">{job.job_type} sync</p><p className="mt-1 font-mono text-[10px] text-slate-400">{job.id.slice(0, 8)} · {job.records_processed} {t("records")} · {t("attempt")} {job.attempts}</p>{job.error_message ? <p className="mt-1 text-[11px] text-rose-600">{job.error_message}</p> : null}</div>
-                  <Badge variant={job.status === "completed" ? "success" : job.status === "failed" ? "danger" : job.status === "queued" ? "warning" : "default"}>{job.status}</Badge>
+                  <div><p className="text-xs font-semibold text-slate-700">{job.job_type} {t("syncSuffix")}</p><p className="mt-1 font-mono text-[10px] text-slate-400">{job.id.slice(0, 8)} · {job.records_processed} {t("records")} · {t("attempt")} {job.attempts}</p>{job.error_message ? <p className="mt-1 text-[11px] text-rose-600">{job.error_message}</p> : null}</div>
+                  <Badge variant={job.status === "completed" ? "success" : job.status === "failed" ? "danger" : job.status === "queued" ? "warning" : "default"}>{job.status === "completed" ? t("completed") : job.status === "failed" ? t("failed") : job.status === "queued" ? t("queued") : job.status === "running" ? t("running") : job.status}</Badge>
                 </div>
               ))}
             </div>
