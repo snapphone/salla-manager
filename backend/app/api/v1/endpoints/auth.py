@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.models import RefreshSession, User
+from app.models import APIKey, RefreshSession, User
 from app.schemas.auth import LoginRequest, TokenResponse, UserSummary
 from app.services.auth_tokens import (
     create_access_token,
@@ -18,6 +18,7 @@ from app.services.auth_tokens import (
     hash_refresh_token,
 )
 from app.services.passwords import DUMMY_PASSWORD_HASH, verify_password
+from app.services.api_keys import authenticate_api_key
 
 router = APIRouter(prefix="/auth", tags=["staff authentication"])
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -95,8 +96,19 @@ def _token_response(user: User) -> TokenResponse:
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
     db: Session = Depends(get_db),
 ) -> User:
+    # Staff JWT remains the preferred interactive authentication method.
+    if credentials is None and x_api_key:
+        api_key = authenticate_api_key(db, x_api_key)
+        user = db.get(User, api_key.created_by_user_id) if api_key.created_by_user_id else None
+        if user is None or not user.is_active:
+            raise HTTPException(status_code=401, detail="API key owner is unavailable")
+        user._api_key_scopes = set(api_key.scopes or [])
+        user._api_key_store_ids = set(api_key.store_ids or [])
+        user._api_key_id = api_key.id
+        return user
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
