@@ -45,22 +45,19 @@ export default function LoginPage() {
           </div>
           <div>
             <p className="font-semibold tracking-wide">Salla Manager</p>
-            <p className="text-xs text-slate-400">Central store operations</p>
+            <p className="text-xs text-slate-400">{t("centralStoreOperations")}</p>
           </div>
         </div>
         <div className="relative z-10 max-w-xl pb-12">
           <p className="mb-4 text-sm font-semibold uppercase tracking-[0.22em] text-blue-300">
-            One workspace. Every store.
+            {t("tagline")}
           </p>
           <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight">
-            Manage your Salla operations with clarity.
+            {t("heroHeading")}
           </h1>
-          <p className="mt-6 max-w-lg text-base leading-8 text-slate-300">
-            {t("heroDescription")} {""}
-            team across independent stores.
-          </p>
+          <p className="mt-6 max-w-lg text-base leading-8 text-slate-300">{t("heroDescription")}</p>
         </div>
-        <div className="text-xs text-slate-500">Internal operations platform</div>
+        <div className="text-xs text-slate-500">{t("internalPlatform")}</div>
         <div className="absolute -right-24 top-1/3 size-96 rounded-full border border-white/10" />
         <div className="absolute -right-8 top-[42%] size-64 rounded-full border border-blue-300/20" />
       </section>
@@ -75,20 +72,17 @@ export default function LoginPage() {
             <span className="font-semibold text-slate-900">Salla Manager</span>
           </div>
           <div className="mb-8">
-            <p className="text-sm font-semibold text-blue-700">Welcome back</p>
+            <p className="text-sm font-semibold text-blue-700">{t("welcomeBack")}</p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-              Sign in to your workspace
+              {t("signInHeading")}
             </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-500">
-              {t("signInDescription")} {""}
-              provide dashboard access.
-            </p>
+            <p className="mt-3 text-sm leading-6 text-slate-500">{t("signInDescription")}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
-                Work email
+                {t("workEmail")}
               </label>
               <Input
                 id="email"
@@ -102,7 +96,7 @@ export default function LoginPage() {
             </div>
             <div>
               <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
-                Password
+                {t("password")}
               </label>
               <div className="relative">
                 <LockKeyhole className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
@@ -110,7 +104,7 @@ export default function LoginPage() {
                   id="password"
                   type="password"
                   autoComplete="current-password"
-                  placeholder=t("enterPassword")
+                  placeholder={t("enterPassword")}
                   className="ps-10"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -129,7 +123,7 @@ export default function LoginPage() {
             </Button>
           </form>
           <p className="mt-8 text-center text-xs leading-5 text-slate-400">
-            Access is controlled by your assigned role and store permissions.
+            {t("accessControlled")}
           </p>
         </div>
       </section>
