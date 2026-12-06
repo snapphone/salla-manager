@@ -67,11 +67,11 @@ def list_agent_products(
 
     return {
         "success": True,
-        "store": {
-            "id": str(store.id),
-            "name": store.name,
-            "currency_code": store.currency_code,
-        },
+        # "store": {
+        #     "id": str(store.id),
+        #     "name": store.name,
+        #     "currency_code": store.currency_code,
+        # }, dont show store, keep this commented
         "items": [_product_payload(product) for product in products],
         "pagination": {
             "limit": limit,
