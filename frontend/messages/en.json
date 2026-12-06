@@ -518,7 +518,8 @@
       "emptyDescription": "Create the first coupon or special offer for this store.",
       "name": "Name / code",
       "discount": "Discount",
-      "scopeNote": "Operations use the official Salla API and require the corresponding marketing OAuth scopes."
+      "scopeNote": "Operations use the official Salla API and require the corresponding marketing OAuth scopes.",
+      "productId": "Salla product ID"
     }
   }
 }
