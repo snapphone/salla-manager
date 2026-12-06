@@ -52,7 +52,7 @@ export function StoreSettingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [apiFetch, storeId]);
+  }, [apiFetch, storeId, t]);
 
   useEffect(() => { void load(); }, [load]);
 
