@@ -17,7 +17,6 @@ type ResourceKey = "products" | "inventory" | "orders" | "customers";
 type Row = Record<string, unknown>;
 type Column = { key: string; label: string };
 type InventoryMovementRecord = { id: string; variant_id: string; quantity_delta: number; reason: string; note: string | null; created_at: string };
-type ProductDetail = { id: string; salla_product_id: string; name: string; description: string | null; product_type: string | null; status: string | null; is_active: boolean; variants: Array<{ id: string; salla_variant_id: string | null; sku: string | null; barcode: string | null; name: string | null; price: string | null; options: Record<string, unknown>; inventory: { quantity: number; reserved_quantity: number; available_quantity: number | null; is_unlimited: boolean; updated_at: string | null } | null }> };
 type SyncJobRecord = {
   id: string;
   job_type: string;
@@ -149,9 +148,6 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
   const [adjusting, setAdjusting] = useState(false);
   const [movements, setMovements] = useState<InventoryMovementRecord[]>([]);
   const [movementsLoading, setMovementsLoading] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<ProductDetail | null>(null);
-  const [productDetailLoading, setProductDetailLoading] = useState(false);
-  const [productDetailError, setProductDetailError] = useState("");
 
   useEffect(() => {
     if (storeId || !stores.length) return;
@@ -235,22 +231,6 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
       setAdjustmentVariant(null); setQuantityDelta("1"); setAdjustmentNote(""); setSyncMessage("Stock adjustment saved and audit logged."); setReloadKey((value) => value + 1);
     } catch (cause) { setSyncMessage(cause instanceof Error ? cause.message : "Inventory adjustment failed"); }
     finally { setAdjusting(false); }
-  }
-
-  async function viewProduct(productId: string) {
-    if (!storeId) return;
-    setSelectedProduct(null);
-    setProductDetailError("");
-    setProductDetailLoading(true);
-    try {
-      const response = await apiFetch("/stores/" + storeId + "/products/" + productId, { cache: "no-store" });
-      if (!response.ok) throw new Error("Unable to load product details (" + response.status + ")");
-      setSelectedProduct((await response.json()) as ProductDetail);
-    } catch (cause) {
-      setProductDetailError(cause instanceof Error ? cause.message : "Unable to load product details");
-    } finally {
-      setProductDetailLoading(false);
-    }
   }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -359,13 +339,13 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead><tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   {config.columns.map((column) => <th key={column.key} className="pb-3 pr-5">{column.label}</th>)}
-                  {resource === "inventory" || resource === "products" ? <th className="pb-3 pr-5">Actions</th> : null}
+                  {resource === "inventory" ? <th className="pb-3 pr-5">Actions</th> : null}
                 </tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {rows.map((row, index) => <tr key={String(row.id || row.variant_id || index)} className="hover:bg-slate-50/70">
                     {config.columns.map((column) => <td key={column.key} className="py-3.5 pr-5">{renderCell(row, column.key, selectedStore?.currency_code || "SAR")}</td>)}
                     {resource === "inventory" ? <td className="py-3.5 pr-5"><Button size="sm" variant="secondary" disabled={Boolean(row.is_unlimited)} onClick={() => { setAdjustmentVariant(row); setQuantityDelta("1"); }}>Adjust stock</Button></td> : null}
-                    {resource === "products" ? <td className="py-3.5 pr-5"><Button size="sm" variant="secondary" onClick={() => void viewProduct(String(row.id))}>View details</Button></td> : null}
+                    {resource === "products" ? <td className="py-3.5 pr-5"><a href={"/products/" + encodeURIComponent(String(row.id)) + "?store_id=" + encodeURIComponent(storeId)} className="inline-flex h-8 items-center rounded-lg border border-border bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">View details</a></td> : null}
                   </tr>)}
                 </tbody>
               </table>
@@ -382,15 +362,6 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
           ) : null}
         </CardContent>
       </Card>
-      {resource === "products" && (productDetailLoading || productDetailError || selectedProduct) ? <Card className="mt-5"><CardContent className="pt-5">
-        <div className="mb-4 flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-slate-800">Product details</p><p className="mt-1 text-xs text-slate-400">{productDetailLoading ? "Loading selected product…" : selectedProduct?.name || "Could not load product"}</p></div><Button size="sm" variant="ghost" onClick={() => { setSelectedProduct(null); setProductDetailError(""); }} disabled={productDetailLoading}>Close</Button></div>
-        {productDetailError ? <p role="alert" className="text-sm text-rose-600">{productDetailError}</p> : null}
-        {selectedProduct ? <>
-          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><div><p className="text-xs text-slate-400">Salla product ID</p><p className="mt-1 text-sm font-medium">{selectedProduct.salla_product_id || "—"}</p></div><div><p className="text-xs text-slate-400">Type</p><p className="mt-1 text-sm font-medium">{selectedProduct.product_type || "—"}</p></div><div><p className="text-xs text-slate-400">Status</p><div className="mt-1"><Badge variant={selectedProduct.is_active ? "success" : "muted"}>{selectedProduct.status || (selectedProduct.is_active ? "Active" : "Inactive")}</Badge></div></div><div><p className="text-xs text-slate-400">Variants</p><p className="mt-1 text-sm font-medium">{selectedProduct.variants.length}</p></div></div>
-          {selectedProduct.description ? <p className="mb-4 whitespace-pre-wrap text-sm text-slate-600">{selectedProduct.description}</p> : null}
-          <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b border-border text-[11px] uppercase text-slate-400"><th className="pb-2 pr-3">Variant</th><th className="pb-2 pr-3">SKU</th><th className="pb-2 pr-3">Barcode</th><th className="pb-2 pr-3">Price</th><th className="pb-2 pr-3">On hand</th><th className="pb-2">Available</th></tr></thead><tbody className="divide-y divide-slate-100">{selectedProduct.variants.map((variant) => <tr key={variant.id}><td className="py-3 pr-3">{variant.name || Object.values(variant.options || {}).map(String).join(" · ") || "Default variant"}</td><td className="py-3 pr-3 font-mono text-xs">{variant.sku || "—"}</td><td className="py-3 pr-3 font-mono text-xs">{variant.barcode || "—"}</td><td className="py-3 pr-3">{variant.price ? formatCurrency(variant.price, selectedStore?.currency_code || "SAR") : "—"}</td><td className="py-3 pr-3">{variant.inventory?.is_unlimited ? <Badge variant="success">Unlimited</Badge> : variant.inventory?.quantity ?? "—"}</td><td className="py-3">{variant.inventory?.is_unlimited ? "—" : variant.inventory?.available_quantity ?? "—"}</td></tr>)}</tbody></table></div>
-        </> : null}
-      </CardContent></Card> : null}
       {resource === "inventory" ? <Card className="mt-5"><CardContent className="pt-5"><div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-semibold text-slate-800">Recent stock movements</p><p className="text-xs text-slate-400">Latest 10 audited adjustments</p></div><Badge variant="muted">{movementsLoading ? "Loading" : movements.length + " movements"}</Badge></div>
         {movements.length ? <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead><tr className="border-b border-border text-[11px] uppercase text-slate-400"><th className="pb-2">Date</th><th className="pb-2">Variant</th><th className="pb-2">Change</th><th className="pb-2">Reason</th><th className="pb-2">Note</th></tr></thead><tbody className="divide-y divide-slate-100">{movements.map((movement) => <tr key={movement.id}><td className="py-3 pr-3 text-slate-500">{formatDate(movement.created_at)}</td><td className="py-3 pr-3 font-mono text-xs">{movement.variant_id.slice(0, 8)}</td><td className={"py-3 pr-3 font-semibold " + (movement.quantity_delta > 0 ? "text-emerald-700" : "text-rose-700")}>{movement.quantity_delta > 0 ? "+" : ""}{movement.quantity_delta}</td><td className="py-3 pr-3">{movement.reason}</td><td className="py-3 text-slate-500">{movement.note || "—"}</td></tr>)}</tbody></table></div> : <p className="py-6 text-center text-sm text-slate-400">{movementsLoading ? "Loading movements…" : "No stock movements recorded yet."}</p>}
       </CardContent></Card> : null}
