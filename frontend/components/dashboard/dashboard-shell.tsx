@@ -145,7 +145,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-h-screen ltr:lg:pl-[264px] rtl:lg:pr-[264px]">
-        <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-4 border-b border-border/80 bg-white/90 px-5 backdrop-blur-xl md:px-8">
+        <header className="sticky top-0 z-20 flex min-h-[64px] items-center justify-between gap-2 border-b border-border/80 bg-white/90 px-3 backdrop-blur-xl sm:min-h-[68px] sm:gap-4 sm:px-5 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" aria-label={t("openNavigation")} aria-expanded={mobileOpen}
               aria-controls="main-navigation"
@@ -160,7 +160,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
             <div className="hidden text-end sm:block">
               <p className="text-xs font-semibold text-slate-800">{user?.full_name}</p>
@@ -172,7 +172,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1600px] px-5 py-7 md:px-8 md:py-9">
+        <main className="mx-auto w-full max-w-[1600px] min-w-0 px-4 py-5 sm:px-5 sm:py-7 md:px-8 md:py-9">
           {children}
         </main>
       </div>
