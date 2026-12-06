@@ -65,7 +65,22 @@
       "notAvailable": "Not available",
       "yes": "Yes",
       "no": "No",
-      "checkingSession": "Checking your staff session…"
+      "checkingSession": "Checking your staff session…",
+      "pending": "Pending",
+      "processing": "Processing",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "canceled": "Canceled",
+      "delivered": "Delivered",
+      "refunded": "Refunded",
+      "draft": "Draft",
+      "published": "Published",
+      "hidden": "Hidden",
+      "expired": "Expired",
+      "scheduled": "Scheduled",
+      "running": "Running",
+      "queued": "Queued"
     },
     "DashboardPage": {
       "greeting": "Good day. Here's your workspace.",
@@ -254,7 +269,18 @@
       "completed": "Completed",
       "failed": "Failed",
       "queued": "Queued",
-      "running": "Running"
+      "running": "Running",
+      "pending": "Pending",
+      "processing": "Processing",
+      "cancelled": "Cancelled",
+      "canceled": "Canceled",
+      "delivered": "Delivered",
+      "refunded": "Refunded",
+      "draft": "Draft",
+      "published": "Published",
+      "hidden": "Hidden",
+      "expired": "Expired",
+      "scheduled": "Scheduled"
     },
     "AnalyticsPage": {
       "eyebrow": "Insights",
