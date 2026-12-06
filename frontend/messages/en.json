@@ -131,7 +131,8 @@
       "enterPassword": "Enter your password",
       "signingIn": "Signing in…",
       "signIn": "Sign in",
-      "accessControlled": "Access is controlled by your assigned role and store permissions."
+      "accessControlled": "Access is controlled by your assigned role and store permissions.",
+      "unableSignIn": "Unable to sign in"
     },
     "StoresPage": {
       "description": "Manage the independent Salla stores connected to your central workspace.",
@@ -247,7 +248,12 @@
       "storeOperations": "Store operations",
       "filterOrderStatus": "Filter by order status…",
       "pageRecords": "records on this page",
-      "currency": "Currency"
+      "currency": "Currency",
+      "syncSuffix": "sync",
+      "completed": "Completed",
+      "failed": "Failed",
+      "queued": "Queued",
+      "running": "Running"
     },
     "AnalyticsPage": {
       "eyebrow": "Insights",
