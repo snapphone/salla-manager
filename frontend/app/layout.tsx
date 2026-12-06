@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import {NextIntlClientProvider, getLocale, getMessages} from "next-intl";
+import {NextIntlClientProvider} from "next-intl";
+import {getLocale, getMessages} from "next-intl/server";
 import {AppProviders} from "@/components/providers/app-providers";
 import "./globals.css";
 
