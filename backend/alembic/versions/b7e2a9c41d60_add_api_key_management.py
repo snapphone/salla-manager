@@ -40,11 +40,12 @@ def upgrade() -> None:
     """)
     op.execute("""
         INSERT INTO role_permissions (role_id, permission_id)
-        SELECT ur.role_id, p.id
-        FROM user_roles ur
-        JOIN users u ON u.id = ur.user_id AND u.is_platform_admin = true
-        CROSS JOIN permissions p
-        WHERE p.key = 'api_keys.manage'
+        SELECT rp.role_id, api_permission.id
+        FROM role_permissions rp
+        JOIN permissions team_permission ON team_permission.id = rp.permission_id
+        CROSS JOIN permissions api_permission
+        WHERE team_permission.key = 'team.manage'
+          AND api_permission.key = 'api_keys.manage'
         ON CONFLICT DO NOTHING
     """)
 
