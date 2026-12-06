@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from app.services.authorization import require_store_access
+from app.services.authorization import has_permission, require_store_access
 
 
 class ScalarSequence:
@@ -89,3 +89,31 @@ def test_inactive_store_remains_hidden_without_explicit_lifecycle_override():
     with pytest.raises(HTTPException) as exc:
         require_store_access(db, user=user(platform_admin=True), store_id=uuid.uuid4())
     assert exc.value.status_code == 404
+
+
+
+def test_api_key_store_restriction_rejects_unassigned_store_before_db_access():
+    actor = user(platform_admin=True)
+    actor._api_key_store_ids = {str(uuid.uuid4())}
+    db = ScalarSequence()
+    with pytest.raises(HTTPException) as exc:
+        require_store_access(db, user=actor, store_id=uuid.uuid4())
+    assert exc.value.status_code == 404
+    assert db.statements == []
+
+
+def test_api_key_store_restriction_allows_only_assigned_store():
+    store_id = uuid.uuid4()
+    actor = user(platform_admin=True)
+    actor._api_key_store_ids = {str(store_id)}
+    db = ScalarSequence(True)
+    require_store_access(db, user=actor, store_id=store_id)
+    assert len(db.statements) == 1
+
+
+def test_api_key_scope_grants_only_explicit_permission():
+    actor = user(platform_admin=True)
+    actor._api_key_scopes = {"products.read"}
+    assert has_permission(ScalarSequence(), user=actor, permission_key="products.read")
+    assert not has_permission(ScalarSequence(), user=actor, permission_key="orders.read")
+    assert not has_permission(ScalarSequence(), user=actor, permission_key="stores.manage")
