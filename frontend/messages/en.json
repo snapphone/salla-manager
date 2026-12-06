@@ -64,7 +64,8 @@
       "returnToProducts": "Return to products",
       "notAvailable": "Not available",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "checkingSession": "Checking your staff session…"
     },
     "DashboardPage": {
       "greeting": "Good day. Here's your workspace.",
