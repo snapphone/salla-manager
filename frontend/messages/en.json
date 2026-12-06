@@ -242,7 +242,8 @@
       "searchPlaceholder": "Search…",
       "storeOperations": "Store operations",
       "filterOrderStatus": "Filter by order status…",
-      "pageRecords": "records on this page"
+      "pageRecords": "records on this page",
+      "currency": "Currency"
     },
     "AnalyticsPage": {
       "eyebrow": "Insights",
@@ -331,7 +332,8 @@
       "permissionDenied": "You do not have permission to manage API keys.",
       "unableLoad": "Unable to load API keys.",
       "unableCreate": "Unable to create API key.",
-      "actionFailed": "Action failed."
+      "actionFailed": "Action failed.",
+      "refresh": "Refresh"
     },
     "SettingsPage": {
       "eyebrow": "Administration",
@@ -440,7 +442,8 @@
       "defaultVariant": "Default variant",
       "noVariants": "No variants are available for this product.",
       "storeRequired": "A store context is required. Return to Products and select a store.",
-      "unableLoad": "Unable to load product details"
+      "unableLoad": "Unable to load product details",
+      "variant": "Variant"
     },
     "StoreDetail": {
       "eyebrow": "Store management",
@@ -480,7 +483,8 @@
       "orders": "Orders",
       "saved": "Store details saved successfully.",
       "unableLoad": "Unable to load store",
-      "unableUpdate": "Unable to update store"
+      "unableUpdate": "Unable to update store",
+      "notAvailable": "Not available"
     }
   }
 }
