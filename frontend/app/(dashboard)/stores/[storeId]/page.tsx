@@ -92,7 +92,7 @@ export default function StoreDetailsPage() {
     } finally {
       setLoading(false);
     }
-  }, [apiFetch, storeId]);
+  }, [apiFetch, storeId, t]);
 
   useEffect(() => { void load(); }, [load]);
 
