@@ -37,7 +37,7 @@ const pageTitles: Record<string, string> = {
   "/dashboard": "overview", "/stores": "stores", "/products": "products",
   "/inventory": "inventory", "/orders": "orders", "/customers": "customers",
   "/analytics": "analytics", "/offers": "offers", "/team": "teamPermissions",
-  "/activity": "activityLogs", "/settings": "settings",
+  "/activity": "activityLogs", "/settings": "settings", "/api-keys": "apiKeys",
 };
 
 function NavigationGroup({
@@ -85,7 +85,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const t = useTranslations("Dashboard");
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const pageTitle = t(pageTitles[pathname] ?? "workspace");
+  const pageTitle = t(pageTitles[pathname] ?? (pathname.startsWith("/stores/") ? "stores" : pathname.startsWith("/products/") ? "products" : "workspace"));
   const closeMobile = () => setMobileOpen(false);
 
   return (
