@@ -16,6 +16,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 type ResourceKey = "products" | "inventory" | "orders" | "customers";
 type Row = Record<string, unknown>;
 type Column = { key: string; label: string };
+type InventoryMovementRecord = { id: string; variant_id: string; quantity_delta: number; reason: string; note: string | null; created_at: string };
 type SyncJobRecord = {
   id: string;
   job_type: string;
@@ -140,6 +141,13 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
   const [syncMessage, setSyncMessage] = useState("");
   const [syncJobs, setSyncJobs] = useState<SyncJobRecord[]>([]);
   const [jobsLoading, setJobsLoading] = useState(false);
+  const [adjustmentVariant, setAdjustmentVariant] = useState<Row | null>(null);
+  const [quantityDelta, setQuantityDelta] = useState("1");
+  const [adjustmentReason, setAdjustmentReason] = useState("manual_correction");
+  const [adjustmentNote, setAdjustmentNote] = useState("");
+  const [adjusting, setAdjusting] = useState(false);
+  const [movements, setMovements] = useState<InventoryMovementRecord[]>([]);
+  const [movementsLoading, setMovementsLoading] = useState(false);
 
   useEffect(() => {
     if (storeId || !stores.length) return;
@@ -199,6 +207,31 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
       });
     return () => { active = false; };
   }, [apiFetch, appliedSearch, config.endpoint, config.searchParam, config.searchable, config.title, offset, reloadKey, storeId]);
+
+  useEffect(() => {
+    if (resource !== "inventory" || !storeId) { setMovements([]); return; }
+    let active = true;
+    setMovementsLoading(true);
+    void apiFetch("/stores/" + storeId + "/inventory/movements?limit=10", { cache: "no-store" })
+      .then(async (response) => { if (!response.ok) throw new Error("Unable to load movements"); const payload = (await response.json()) as { items?: InventoryMovementRecord[] }; if (active) setMovements(Array.isArray(payload.items) ? payload.items : []); })
+      .catch(() => { if (active) setMovements([]); })
+      .finally(() => { if (active) setMovementsLoading(false); });
+    return () => { active = false; };
+  }, [apiFetch, reloadKey, resource, storeId]);
+
+  async function submitAdjustment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!storeId || !adjustmentVariant) return;
+    const delta = Number(quantityDelta);
+    if (!Number.isSafeInteger(delta) || delta === 0) { setSyncMessage("Enter a non-zero whole-number quantity change."); return; }
+    setAdjusting(true); setSyncMessage("");
+    try {
+      const response = await apiFetch("/stores/" + storeId + "/inventory/" + String(adjustmentVariant.variant_id) + "/adjustments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quantity_delta: delta, reason: adjustmentReason, note: adjustmentNote.trim() || null }) });
+      const payload = (await response.json()) as { detail?: string };
+      if (!response.ok) throw new Error(payload.detail || "Inventory adjustment failed (" + response.status + ")");
+      setAdjustmentVariant(null); setQuantityDelta("1"); setAdjustmentNote(""); setSyncMessage("Stock adjustment saved and audit logged."); setReloadKey((value) => value + 1);
+    } catch (cause) { setSyncMessage(cause instanceof Error ? cause.message : "Inventory adjustment failed"); }
+    finally { setAdjusting(false); }
+  }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -264,6 +297,13 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
 
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       {syncMessage ? <div role="status" className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{syncMessage}</div> : null}
+      {resource === "inventory" && adjustmentVariant ? <Card className="mb-5"><CardContent className="pt-5"><form onSubmit={submitAdjustment} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2"><p className="text-sm font-semibold">Adjust stock · {String(adjustmentVariant.product_name || "Variant")}</p><p className="text-xs text-slate-500">SKU: {String(adjustmentVariant.sku || "—")} · Positive adds, negative removes.</p></div>
+        <Input aria-label="Quantity change" type="number" step="1" value={quantityDelta} onChange={(event) => setQuantityDelta(event.target.value)} required />
+        <Input aria-label="Reason" value={adjustmentReason} onChange={(event) => setAdjustmentReason(event.target.value)} minLength={3} maxLength={100} required />
+        <Input aria-label="Adjustment note" placeholder="Optional note" value={adjustmentNote} onChange={(event) => setAdjustmentNote(event.target.value)} maxLength={2000} />
+        <div className="flex gap-2"><Button type="submit" disabled={adjusting}>{adjusting ? "Saving…" : "Save adjustment"}</Button><Button type="button" variant="secondary" onClick={() => setAdjustmentVariant(null)} disabled={adjusting}>Cancel</Button></div>
+      </form></CardContent></Card> : null}
       {syncJobs.length ? (
         <Card className="mb-5">
           <CardContent className="pt-5">
@@ -299,10 +339,12 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead><tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   {config.columns.map((column) => <th key={column.key} className="pb-3 pr-5">{column.label}</th>)}
+                  {resource === "inventory" ? <th className="pb-3 pr-5">Actions</th> : null}
                 </tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {rows.map((row, index) => <tr key={String(row.id || row.variant_id || index)} className="hover:bg-slate-50/70">
                     {config.columns.map((column) => <td key={column.key} className="py-3.5 pr-5">{renderCell(row, column.key, selectedStore?.currency_code || "SAR")}</td>)}
+                    {resource === "inventory" ? <td className="py-3.5 pr-5"><Button size="sm" variant="secondary" disabled={Boolean(row.is_unlimited)} onClick={() => { setAdjustmentVariant(row); setQuantityDelta("1"); }}>Adjust stock</Button></td> : null}
                   </tr>)}
                 </tbody>
               </table>
@@ -319,6 +361,9 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
           ) : null}
         </CardContent>
       </Card>
+      {resource === "inventory" ? <Card className="mt-5"><CardContent className="pt-5"><div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-semibold text-slate-800">Recent stock movements</p><p className="text-xs text-slate-400">Latest 10 audited adjustments</p></div><Badge variant="muted">{movementsLoading ? "Loading" : movements.length + " movements"}</Badge></div>
+        {movements.length ? <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead><tr className="border-b border-border text-[11px] uppercase text-slate-400"><th className="pb-2">Date</th><th className="pb-2">Variant</th><th className="pb-2">Change</th><th className="pb-2">Reason</th><th className="pb-2">Note</th></tr></thead><tbody className="divide-y divide-slate-100">{movements.map((movement) => <tr key={movement.id}><td className="py-3 pr-3 text-slate-500">{formatDate(movement.created_at)}</td><td className="py-3 pr-3 font-mono text-xs">{movement.variant_id.slice(0, 8)}</td><td className={"py-3 pr-3 font-semibold " + (movement.quantity_delta > 0 ? "text-emerald-700" : "text-rose-700")}>{movement.quantity_delta > 0 ? "+" : ""}{movement.quantity_delta}</td><td className="py-3 pr-3">{movement.reason}</td><td className="py-3 text-slate-500">{movement.note || "—"}</td></tr>)}</tbody></table></div> : <p className="py-6 text-center text-sm text-slate-400">{movementsLoading ? "Loading movements…" : "No stock movements recorded yet."}</p>}
+      </CardContent></Card> : null}
     </>
   );
 }
