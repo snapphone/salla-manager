@@ -75,7 +75,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeading
-        eyebrow={t("operationalMetrics")}
+        eyebrow={t("overview")}
         title={t("greeting")}
         description={t("description")}
         action={<Button variant="secondary" onClick={refreshDashboard} disabled={isLoading || analyticsLoading}>{t("refreshData")}</Button>}
@@ -134,7 +134,7 @@ export default function DashboardPage() {
               <p className="mt-1 text-xs text-slate-500">{t("assignedConnectionStatus")}</p>
             </div>
             <Link href="/stores" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800">
-              All stores <ArrowUpRight className="size-3.5" />
+              {t("allStoresLink")} <ArrowUpRight className="size-3.5" />
             </Link>
           </CardHeader>
           <CardContent>
