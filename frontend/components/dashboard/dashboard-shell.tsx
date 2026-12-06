@@ -79,7 +79,8 @@ function NavigationGroup({
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const {direction} = useLocale();
+  const locale = useLocale();
+  const direction = locale === "ar" ? "rtl" : "ltr";
   const t = useTranslations("Dashboard");
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
