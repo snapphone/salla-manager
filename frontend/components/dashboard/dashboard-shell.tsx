@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity, BarChart3, Boxes, ChevronDown, LayoutDashboard, LogOut,
-  Menu, Package, Settings, ShoppingBag, Store, Users, Warehouse, X,
+  Menu, Package, Settings, ShoppingBag, Store, Users, Warehouse, X, Tag,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -25,6 +25,7 @@ const operationsNav: NavItem[] = [
   { label: "inventory", href: "/inventory", icon: Warehouse },
   { label: "orders", href: "/orders", icon: ShoppingBag },
   { label: "customers", href: "/customers", icon: Users },
+  { label: "offers", href: "/offers", icon: Tag },
   { label: "analytics", href: "/analytics", icon: BarChart3 },
 ];
 const administrationNav: NavItem[] = [
@@ -35,7 +36,7 @@ const administrationNav: NavItem[] = [
 const pageTitles: Record<string, string> = {
   "/dashboard": "overview", "/stores": "stores", "/products": "products",
   "/inventory": "inventory", "/orders": "orders", "/customers": "customers",
-  "/analytics": "analytics", "/team": "teamPermissions",
+  "/analytics": "analytics", "/offers": "offers", "/team": "teamPermissions",
   "/activity": "activityLogs", "/settings": "settings",
 };
 
