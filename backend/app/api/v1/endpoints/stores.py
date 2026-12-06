@@ -81,7 +81,7 @@ def list_stores(
     db: Session = Depends(get_db),
 ) -> list[Store]:
     require_permission(db, user=user, permission_key="stores.read")
-    statement = select(Store).where(Store.is_active.is_(True)).order_by(Store.name)
+    statement = select(Store).order_by(Store.name)
     if not user.is_platform_admin:
         statement = statement.join(
             UserStoreAccess, UserStoreAccess.store_id == Store.id
