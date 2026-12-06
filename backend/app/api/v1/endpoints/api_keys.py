@@ -10,7 +10,7 @@ from app.core.database import get_db
 from app.models import AuditLog, Store, User
 from app.models.api_key import APIKey
 from app.services.api_keys import generate_api_key
-from app.services.authorization import require_permission
+from app.services.authorization import require_permission, require_store_access
 
 router = APIRouter(prefix="/api-keys", tags=["API key management"])
 ALLOWED_SCOPES = {"stores.read", "products.read", "inventory.read", "orders.read", "customers.read", "analytics.read"}
@@ -19,7 +19,7 @@ class APIKeyCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=1000)
     scopes: list[str] = Field(min_length=1)
-    store_ids: list[UUID] = Field(default_factory=list)
+    store_ids: list[UUID] = Field(min_length=1, max_length=100)
     expires_at: datetime | None = None
 
 class APIKeyOut(BaseModel):
@@ -66,6 +66,8 @@ def create_api_key(payload: APIKeyCreate, request: Request,
         if expiry <= datetime.now(timezone.utc):
             raise HTTPException(status_code=422, detail="Expiration must be in the future")
     store_ids = [str(item) for item in dict.fromkeys(payload.store_ids)]
+    for store_id in payload.store_ids:
+        require_store_access(db, user=actor, store_id=store_id)
     if store_ids:
         found = set(db.scalars(select(Store.id).where(Store.id.in_([UUID(x) for x in store_ids]), Store.is_active.is_(True))).all())
         if found != {UUID(x) for x in store_ids}:
