@@ -562,7 +562,9 @@
       "discount": "Discount",
       "toggleStatus": "Change promotion status",
       "delete": "Delete promotion",
-      "scopeNote": "Promotions are managed separately for each store. Confirm availability and terms in Salla after saving."
+      "scopeNote": "Promotions are managed separately for each store. Confirm availability and terms in Salla after saving.",
+      "invalidDiscount": "Enter a valid discount. Percentage discounts cannot exceed 100%.",
+      "invalidProductId": "Enter a valid Salla product ID."
     }
   }
 }
