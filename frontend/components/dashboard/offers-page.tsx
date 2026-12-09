@@ -197,6 +197,39 @@ export function OffersPage() {
     }
   }
 
+  async function editPromotion(row: RecordItem) {
+    if (!storeId) return;
+    setError("");
+    setNotice("");
+    try {
+      const response = await apiFetch(
+        "/stores/" + storeId + "/marketing/" + resource + "/" + row.id,
+        { cache: "no-store" },
+      );
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({})) as { detail?: string };
+        throw new Error(payload.detail || t("loadFailed") + " (" + response.status + ")");
+      }
+      const detail = unwrapRecord(await response.json());
+      const buyProduct = Array.isArray(detail.buy?.products) ? detail.buy.products[0] : undefined;
+      const getProduct = Array.isArray(detail.get?.products) ? detail.get.products[0] : undefined;
+      const product = buyProduct || getProduct;
+      setEditPayload(detail);
+      setEditingId(row.id);
+      setCode(String(tab === "coupons" ? detail.code || "" : detail.name || ""));
+      setKind(String(tab === "coupons" ? detail.type || "percentage" : detail.get?.discount_type || "percentage"));
+      const rawAmount = tab === "coupons"
+        ? typeof detail.amount === "object" ? detail.amount?.amount : detail.amount
+        : detail.get?.discount_amount;
+      setAmount(String(rawAmount ?? "10"));
+      setExpiry(String(detail.expiry_date || "").slice(0, 10));
+      setProductId(String(typeof product === "object" ? product?.id || "" : product || ""));
+      setFormOpen(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("loadFailed"));
+    }
+  }
+
   async function toggleStatus(row: RecordItem) {
     const nextStatus = row.status === "active" ? "inactive" : "active";
     const path = tab === "coupons"
