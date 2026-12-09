@@ -43,6 +43,7 @@ export function TeamManagementPage() {
   const [savingRole, setSavingRole] = useState(false);
   const [staffDialogOpen, setStaffDialogOpen] = useState(false);
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
+  const [permissionsDialogOpen, setPermissionsDialogOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [canManage, setCanManage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -145,6 +146,7 @@ export function TeamManagementPage() {
       });
       if (!response.ok) throw new Error(await getError(response, t("unableLoad")));
       setNotice(t("rolePermissionsSaved"));
+      setPermissionsDialogOpen(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("unableSavePermissions"));
     } finally {
@@ -254,7 +256,18 @@ export function TeamManagementPage() {
           <Button type="submit" className="w-full" disabled={saving || !storeId || !roleId}>{saving ? t("creating") : t("createAssignStaff")}</Button>
         </form>
       </Dialog>
-      <Dialog open={roleDialogOpen} onClose={() => { if (!savingRole) setRoleDialogOpen(false); }} title={t("createCustomRole")}>
+      <Dialog open={permissionsDialogOpen} onClose={() => { if (!savingRole) setPermissionsDialogOpen(false); }} title={t("allowedPermissions")}>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {permissions.map((permission) => (
+            <label key={permission.id} className="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 hover:bg-slate-50">
+              <input type="checkbox" checked={rolePermissionIds.includes(permission.id)} onChange={(event) => setRolePermissionIds((current) => event.target.checked ? [...current, permission.id] : current.filter((id) => id !== permission.id))} className="mt-0.5 size-4 accent-blue-600" />
+              <span><span className="block text-xs font-semibold text-slate-700">{permission.key}</span><span className="mt-1 block text-[10px] leading-4 text-slate-400">{permission.description || t("noDescription")}</span></span>
+            </label>
+          ))}
+        </div>
+        <div className="mt-4 flex justify-end"><Button onClick={() => void saveRolePermissions()} disabled={savingRole || !selectedRoleId}>{t("savePermissions")}</Button></div>
+      </Dialog>
+            <Dialog open={roleDialogOpen} onClose={() => { if (!savingRole) setRoleDialogOpen(false); }} title={t("createCustomRole")}>
         <form onSubmit={createRole} className="space-y-3">
           <Input value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder={t("roleName")} required minLength={2} maxLength={80} />
           <Input value={roleDescription} onChange={(event) => setRoleDescription(event.target.value)} placeholder={t("roleDescription")} maxLength={2000} />
@@ -274,18 +287,8 @@ export function TeamManagementPage() {
                 <Button className="mt-5" variant="secondary" onClick={() => setRoleDialogOpen(true)}>{t("createCustomRole")}</Button>
               </div>
               <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-xs font-semibold text-slate-700">{t("allowedPermissions")}</p>
-                  <Button size="sm" onClick={() => void saveRolePermissions()} disabled={savingRole || !selectedRoleId}>{t("savePermissions")}</Button>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {permissions.map((permission) => (
-                    <label key={permission.id} className="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 hover:bg-slate-50">
-                      <input type="checkbox" checked={rolePermissionIds.includes(permission.id)} onChange={(event) => setRolePermissionIds((current) => event.target.checked ? [...current, permission.id] : current.filter((id) => id !== permission.id))} className="mt-0.5 size-4 accent-blue-600" />
-                      <span><span className="block text-xs font-semibold text-slate-700">{permission.key}</span><span className="mt-1 block text-[10px] leading-4 text-slate-400">{permission.description || t("noDescription")}</span></span>
-                    </label>
-                  ))}
-                </div>
+                <p className="mb-3 text-xs leading-5 text-slate-500">{t("allowedPermissions")}</p>
+                <Button onClick={() => setPermissionsDialogOpen(true)} disabled={!selectedRoleId}>{t("savePermissions")}</Button>
               </div>
             </div>
           </CardContent>
