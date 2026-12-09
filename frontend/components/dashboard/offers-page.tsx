@@ -303,7 +303,12 @@ export function OffersPage() {
             id="offer-store"
             className="w-full"
             value={storeId}
-            onChange={(event) => setStoreId(event.target.value)}
+            onChange={(event) => {
+              setStoreId(event.target.value);
+              setFormOpen(false);
+              setEditingId(null);
+              setEditPayload(null);
+            }}
             disabled={storesLoading || !stores.length}
           >
             {stores.map((store) => (
