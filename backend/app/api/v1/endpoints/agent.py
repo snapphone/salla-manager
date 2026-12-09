@@ -164,12 +164,18 @@ def get_customer_by_phone(
         (stored_digits.like("5%"), func.concat("966", stored_digits)),
         else_=stored_digits,
     )
-    customer = db.scalar(
+    matches = db.scalars(
         select(Customer).where(
             Customer.store_id == store_id,
             stored_phone == normalized_phone,
-        ).limit(1)
-    )
+        ).order_by(Customer.id.asc()).limit(2)
+    ).all()
+    if len(matches) > 1:
+        raise HTTPException(
+            status_code=409,
+            detail="Multiple customers in this store share the phone number; lookup is ambiguous",
+        )
+    customer = matches[0] if matches else None
     if customer is None:
         return {
             "success": True,
