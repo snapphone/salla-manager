@@ -311,7 +311,17 @@ export function OffersPage() {
             <Gift className="size-4" />
             {t("specialOffers")}
           </Button>
-          <Button onClick={() => setFormOpen((open) => !open)} disabled={!storeId}>
+          <Button onClick={() => {
+            if (formOpen && editingId === null) { setFormOpen(false); return; }
+            setEditingId(null);
+            setEditPayload(null);
+            setCode("");
+            setAmount("10");
+            setKind("percentage");
+            setExpiry("");
+            setProductId("");
+            setFormOpen(true);
+          }} disabled={!storeId}>
             <Plus className="size-4" />
             {t("create")}
           </Button>
@@ -332,6 +342,7 @@ export function OffersPage() {
 
       {formOpen && (
         <form onSubmit={create} className="grid gap-3 rounded-xl border border-border bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <p className="text-sm font-semibold sm:col-span-2 lg:col-span-4">{editingId ? t("edit") : t("create")}</p>
           <div>
             <label className="mb-1.5 block text-xs font-medium">
               {tab === "coupons" ? t("couponCode") : t("offerName")}
@@ -376,9 +387,13 @@ export function OffersPage() {
           </div>
           <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
             <Button type="submit" disabled={saving}>
-              {saving ? t("saving") : t("save")}
+              {saving ? t("saving") : editingId ? t("update") : t("save")}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => setFormOpen(false)}>
+            <Button type="button" variant="secondary" onClick={() => {
+              setFormOpen(false);
+              setEditingId(null);
+              setEditPayload(null);
+            }}>
               {common("cancel")}
             </Button>
           </div>
@@ -433,6 +448,9 @@ export function OffersPage() {
                       <td className="px-4 py-3 text-slate-600">{row.statistics?.num_of_usage ?? "—"}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-1">
+                          <Button size="sm" variant="ghost" onClick={() => void editPromotion(row)} aria-label={t("edit")}>
+                            <Pencil className="size-4" />
+                          </Button>
                           <Button size="sm" variant="ghost" onClick={() => void toggleStatus(row)} aria-label={t("toggleStatus")}>
                             <Power className="size-4" />
                           </Button>
