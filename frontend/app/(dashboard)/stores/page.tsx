@@ -97,6 +97,7 @@ export default function StoresPage() {
       <div className="mb-5 flex justify-end"><Button onClick={() => setCreateOpen(true)}><Plus className="size-4" /> {t("registerStore")}</Button></div>
       <Dialog open={createOpen} onClose={() => { if (!saving) setCreateOpen(false); }} title={t("registerStore")} description={t("authorizationAutoCreate")}>
         <form onSubmit={createStore} className="grid gap-3 sm:grid-cols-2">
+          {formError ? <p role="alert" className="text-sm text-rose-700 sm:col-span-2">{formError}</p> : null}
             <div><label htmlFor="store-name" className="mb-1.5 block text-xs font-medium text-slate-600">{t("storeName")}</label><Input id="store-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={200} /></div>
             <div><label htmlFor="merchant-id" className="mb-1.5 block text-xs font-medium text-slate-600">{t("merchantId")}</label><Input id="merchant-id" value={merchantId} onChange={(event) => setMerchantId(event.target.value)} maxLength={100} required /></div>
             <div><label htmlFor="store-domain" className="mb-1.5 block text-xs font-medium text-slate-600">{t("storeDomainOptional")}</label><Input id="store-domain" value={domain} onChange={(event) => setDomain(event.target.value)} maxLength={255} placeholder="store.salla.sa" /></div>
