@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Dialog } from "@/components/ui/dialog";
 
 type RecordItem = {
   id: number;
@@ -358,8 +359,8 @@ export function OffersPage() {
         </div>
       )}
 
-      {formOpen && (
-        <form onSubmit={create} className="grid gap-3 rounded-xl border border-border bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Dialog open={formOpen} onClose={() => { if (!saving) { setFormOpen(false); setEditingId(null); setEditPayload(null); } }} title={editingId ? t("edit") : t("create")}>
+        <form onSubmit={create} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <p className="text-sm font-semibold sm:col-span-2 lg:col-span-4">{editingId ? t("edit") : t("create")}</p>
           <div>
             <label className="mb-1.5 block text-xs font-medium">
@@ -416,7 +417,7 @@ export function OffersPage() {
             </Button>
           </div>
         </form>
-      )}
+      </Dialog>
 
       {notice && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
