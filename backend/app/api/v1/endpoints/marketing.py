@@ -9,6 +9,7 @@ from app.core.database import get_db
 from app.models import Store, StoreConnection, User
 from app.services.authorization import require_store_permission
 from app.services.salla_client import salla_api_request
+from app.services.salla_scopes import has_salla_scope
 
 router = APIRouter(prefix="/stores/{store_id}/marketing", tags=["marketing"])
 
@@ -30,8 +31,8 @@ def _request(db: Session, user: User, store_id: UUID, *, resource: str, method: 
         ("specialoffers", "GET"): "specialoffers.read", ("specialoffers", "POST"): "specialoffers.read_write",
         ("specialoffers", "PUT"): "specialoffers.read_write", ("specialoffers", "DELETE"): "specialoffers.read_write",
     }[(resource, method)]
-    if scope not in (connection.granted_scopes or []):
-        raise HTTPException(status_code=409, detail=f"Missing Salla OAuth scope: {scope}. Reconnect the store with marketing permissions.")
+    if not has_salla_scope(connection.granted_scopes, scope):
+        raise HTTPException(status_code=409, detail=f"Missing Salla OAuth scope: {scope}. Reauthorize the store with marketing permissions.")
     return salla_api_request(db, connection_id=connection.id, method=method, path=path,
                              params=params, json_body=payload)
 
