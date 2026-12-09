@@ -87,6 +87,7 @@ export function APIKeysPage() {
     <div className="mb-5 flex justify-end"><Button onClick={() => setCreateOpen(true)}><Plus className="size-4" /> {t("createTitle")}</Button></div>
     <Dialog open={createOpen} onClose={() => { if (!busy) setCreateOpen(false); }} title={t("createTitle")} description={t("description")}>
       <form onSubmit={create} className="space-y-4">
+        {error ? <p role="alert" className="text-sm text-rose-700">{error}</p> : null}
         <div><label className="mb-1.5 block text-xs font-medium">{t("keyName")}</label><Input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={120} placeholder={t("keyNamePlaceholder")} /></div>
         <div><label className="mb-1.5 block text-xs font-medium">{t("descriptionLabel")}</label><Input value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} placeholder={t("keyDescriptionPlaceholder")} /></div>
         <div><label className="mb-2 block text-xs font-medium">{t("allowedStores")}</label><div className="max-h-36 space-y-2 overflow-y-auto rounded-lg border p-3">{stores.length ? stores.map(store => <label key={store.id} className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={selectedStores.includes(store.id)} onChange={e => setSelectedStores(old => e.target.checked ? [...old, store.id] : old.filter(id => id !== store.id))} />{store.name}</label>) : <p className="text-xs text-slate-500">{t("noAccessibleStores")}</p>}</div></div>
