@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useStores } from "@/hooks/use-stores";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Input } from "@/components/ui/input";
+import { Dialog } from "@/components/ui/dialog";
 
 type ConnectionFilter = "all" | "connected" | "not_connected" | "reauthorization_required";
 
@@ -30,6 +31,7 @@ export default function StoresPage() {
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [connectionFilter, setConnectionFilter] = useState<ConnectionFilter>("all");
+  const [createOpen, setCreateOpen] = useState(false);
 
   const connectionCounts = useMemo(() => ({
     connected: stores.filter((store) => store.connected === true).length,
@@ -75,6 +77,7 @@ export default function StoresPage() {
       setMerchantId("");
       setDomain("");
       setCurrency("SAR");
+      setCreateOpen(false);
       setNotice(t("storeCreatedNotice"));
       await refresh();
     } catch (cause) {
@@ -91,18 +94,16 @@ export default function StoresPage() {
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       {formError ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{formError}</div> : null}
       {notice ? <div role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div> : null}
-      <Card className="mb-5">
-        <CardContent className="pt-5">
-          <div className="mb-4 flex items-center gap-2"><Plus className="size-4 text-blue-700" /><h2 className="text-sm font-semibold text-slate-900">{t("registerStore")}</h2></div>
-          <form onSubmit={createStore} className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 flex justify-end"><Button onClick={() => setCreateOpen(true)}><Plus className="size-4" /> {t("registerStore")}</Button></div>
+      <Dialog open={createOpen} onClose={() => { if (!saving) setCreateOpen(false); }} title={t("registerStore")} description={t("authorizationAutoCreate")}>
+        <form onSubmit={createStore} className="grid gap-3 sm:grid-cols-2">
             <div><label htmlFor="store-name" className="mb-1.5 block text-xs font-medium text-slate-600">{t("storeName")}</label><Input id="store-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={200} /></div>
             <div><label htmlFor="merchant-id" className="mb-1.5 block text-xs font-medium text-slate-600">{t("merchantId")}</label><Input id="merchant-id" value={merchantId} onChange={(event) => setMerchantId(event.target.value)} maxLength={100} required /></div>
             <div><label htmlFor="store-domain" className="mb-1.5 block text-xs font-medium text-slate-600">{t("storeDomainOptional")}</label><Input id="store-domain" value={domain} onChange={(event) => setDomain(event.target.value)} maxLength={255} placeholder="store.salla.sa" /></div>
             <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><label htmlFor="store-currency" className="mb-1.5 block text-xs font-medium text-slate-600">{t("currency")}</label><Input id="store-currency" value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3} required /></div><Button type="submit" disabled={saving}>{saving ? common("saving") : t("addStore")}</Button></div>
-          </form>
-          <p className="mt-3 text-[11px] text-slate-400">{t("authorizationAutoCreate")}</p>
-        </CardContent>
-      </Card>
+          <div className="flex justify-end sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? common("saving") : t("addStore")}</Button></div>
+        </form>
+      </Dialog>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <Card><CardContent className="py-4"><p className="text-xs font-medium text-slate-500">{t("connectedStores")}</p><p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{connectionCounts.connected}</p></CardContent></Card>
