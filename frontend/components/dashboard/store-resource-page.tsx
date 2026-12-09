@@ -309,6 +309,7 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
       {syncMessage ? <div role="status" className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{syncMessage}</div> : null}
       <Dialog open={resource === "inventory" && Boolean(adjustmentVariant)} onClose={() => { if (!adjusting) setAdjustmentVariant(null); }} title={adjustmentVariant ? t("adjustmentTitle", { product: String(adjustmentVariant.product_name || t("variant")) }) : t("adjustStock")}>
         {adjustmentVariant ? <form onSubmit={submitAdjustment} className="grid gap-3 sm:grid-cols-2">
+          {syncMessage ? <p role="alert" className="text-sm text-rose-700 sm:col-span-2">{syncMessage}</p> : null}
           <p className="text-xs text-slate-500 sm:col-span-2">{t("skuLabel", { sku: String(adjustmentVariant.sku || "—") })}</p>
           <Input aria-label={t("quantityChange")} type="number" step="1" value={quantityDelta} onChange={(event) => setQuantityDelta(event.target.value)} required />
           <Input aria-label={t("reason")} value={adjustmentReason} onChange={(event) => setAdjustmentReason(event.target.value)} minLength={3} maxLength={100} required />
