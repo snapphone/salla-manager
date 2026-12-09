@@ -24,6 +24,7 @@ from app.models import (
 from app.services.credential_encryption import decrypt_token
 from app.services.salla_oauth import save_salla_tokens
 from app.services.salla_webhook_security import verify_salla_signature
+from app.services.salla_scopes import effective_salla_scopes
 from app.api.v1.endpoints.auth import get_current_user
 from app.models import User
 from app.services.authorization import require_permission
@@ -32,14 +33,6 @@ router = APIRouter(prefix="/webhooks", tags=["Salla webhooks"])
 MAX_WEBHOOK_BYTES = 1_048_576
 logger = logging.getLogger(__name__)
 
-
-def _effective_salla_scopes(granted_scopes: set[str]) -> set[str]:
-    """Expand Salla read_write grants to include their read capability."""
-    effective = set(granted_scopes)
-    for scope in granted_scopes:
-        if scope.endswith(".read_write"):
-            effective.add(scope[:-len("_write")])
-    return effective
 
 
 def _merchant_id(payload: dict) -> str:
@@ -349,7 +342,7 @@ async def receive_salla_webhook(
         else:
             granted_scopes = set()
         required_scopes = {"offline_access", "products.read", "orders.read"}
-        effective_scopes = _effective_salla_scopes(granted_scopes)
+        effective_scopes = effective_salla_scopes(granted_scopes)
         missing_scopes = required_scopes - effective_scopes
         if missing_scopes:
             logger.warning("Rejected Salla authorization event: missing required scopes=%s", sorted(missing_scopes))
