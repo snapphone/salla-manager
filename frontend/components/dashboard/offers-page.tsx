@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Gift, Plus, Power, RefreshCw, Search, Tag, Trash2 } from "lucide-react";
+import { Gift, Pencil, Plus, Power, RefreshCw, Search, Tag, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -23,6 +23,16 @@ type RecordItem = {
   expiry_date?: string | null;
   statistics?: { num_of_usage?: number };
 };
+
+function unwrapRecord(value: unknown): Record<string, any> {
+  if (!value || typeof value !== "object") return {};
+  let current: any = value;
+  for (let depth = 0; depth < 3 && current && typeof current === "object"; depth += 1) {
+    if (current.data && !Array.isArray(current.data) && typeof current.data === "object") current = current.data;
+    else break;
+  }
+  return current as Record<string, any>;
+}
 
 function unwrap(value: unknown): RecordItem[] {
   if (!value || typeof value !== "object") return [];
@@ -49,6 +59,8 @@ export function OffersPage() {
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editPayload, setEditPayload] = useState<Record<string, any> | null>(null);
   const [code, setCode] = useState("");
   const [kind, setKind] = useState("percentage");
   const [amount, setAmount] = useState("10");
