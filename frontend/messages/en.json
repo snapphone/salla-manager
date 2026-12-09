@@ -512,7 +512,7 @@
       "tokenExpires": "Token expires",
       "grantedScopes": "Granted scopes",
       "noScopes": "No scopes reported.",
-      "credentialsNotice": "Credentials are never displayed here. Reauthorization and disconnection actions will be enabled only after their secure OAuth workflows are verified.",
+      "credentialsNotice": "Credentials are never displayed here. Reauthorization uses Salla's official app installation flow.",
       "recordInfo": "Record information",
       "storeId": "Store ID",
       "created": "Created",
@@ -526,7 +526,17 @@
       "saved": "Store details saved successfully.",
       "unableLoad": "Unable to load store",
       "unableUpdate": "Unable to update store",
-      "notAvailable": "Not available"
+      "notAvailable": "Not available",
+      "reauthorize": "Reauthorize in Salla",
+      "reauthorizing": "Opening Salla…",
+      "reauthorizeConfirm": "Continue to Salla to review and authorize this app for the store?",
+      "reauthorizeFailed": "Unable to start Salla reauthorization.",
+      "disconnect": "Disconnect locally",
+      "disconnecting": "Disconnecting…",
+      "disconnectConfirm": "Disable this store's Salla API connection and remove its locally stored OAuth credentials? Store records and synchronized history will be retained.",
+      "disconnectFailed": "Unable to disconnect the Salla connection.",
+      "disconnected": "Local Salla connection disabled and credentials removed.",
+      "disconnectScopeNotice": "This action disables API access in Salla Manager only. To revoke the app's authorization at Salla, uninstall the app from the merchant's Salla dashboard. Salla's app.uninstalled webhook will also update this connection."
     },
     "OffersPage": {
       "eyebrow": "Marketing",
