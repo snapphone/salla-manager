@@ -361,6 +361,7 @@ export function OffersPage() {
 
       <Dialog open={formOpen} onClose={() => { if (!saving) { setFormOpen(false); setEditingId(null); setEditPayload(null); } }} title={editingId ? t("edit") : t("create")}>
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {error ? <p role="alert" className="text-sm text-rose-700 sm:col-span-2 lg:col-span-4">{error}</p> : null}
           <p className="text-sm font-semibold sm:col-span-2 lg:col-span-4">{editingId ? t("edit") : t("create")}</p>
           <div>
             <label className="mb-1.5 block text-xs font-medium">
