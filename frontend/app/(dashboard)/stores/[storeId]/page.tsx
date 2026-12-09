@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, RefreshCw, Save, Store as StoreIcon } from "lucide-react";
+import { ArrowLeft, ExternalLink, RefreshCw, Save, Store as StoreIcon, Link2, Unplug } from "lucide-react";
 import { useParams } from "next/navigation";
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { Badge } from "@/components/ui/badge";
@@ -61,6 +61,7 @@ export default function StoreDetailsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [connectionAction, setConnectionAction] = useState<"reauthorize" | "disconnect" | null>(null);
 
   const load = useCallback(async () => {
     if (!storeId) return;
@@ -131,6 +132,55 @@ export default function StoreDetailsPage() {
       setError(cause instanceof Error ? cause.message : t("unableUpdate"));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function reauthorizeSalla() {
+    if (!store || connectionAction) return;
+    if (!window.confirm(t("reauthorizeConfirm"))) return;
+    setConnectionAction("reauthorize");
+    setError("");
+    setNotice("");
+    try {
+      const response = await apiFetch("/stores/" + encodeURIComponent(store.id) + "/reauthorize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const payload = (await response.json().catch(() => ({}))) as { detail?: string; authorization_url?: string };
+      if (!response.ok) throw new Error(payload.detail || t("reauthorizeFailed"));
+      if (!payload.authorization_url || !payload.authorization_url.startsWith("https://s.salla.sa/apps/install/")) {
+        throw new Error(t("reauthorizeFailed"));
+      }
+      window.location.assign(payload.authorization_url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("reauthorizeFailed"));
+      setConnectionAction(null);
+    }
+  }
+
+  async function disconnectSalla() {
+    if (!store || connectionAction) return;
+    if (!window.confirm(t("disconnectConfirm"))) return;
+    setConnectionAction("disconnect");
+    setError("");
+    setNotice("");
+    try {
+      const response = await apiFetch("/stores/" + encodeURIComponent(store.id) + "/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const payload = (await response.json().catch(() => ({}))) as { detail?: string; status?: string; connected?: boolean };
+      if (!response.ok) throw new Error(payload.detail || t("disconnectFailed"));
+      setConnection((current) => current ? { ...current, connected: false, status: payload.status || "disconnected" } : {
+        store_id: store.id, connected: false, status: payload.status || "disconnected",
+      });
+      setNotice(t("disconnected"));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("disconnectFailed"));
+    } finally {
+      setConnectionAction(null);
     }
   }
 
@@ -217,6 +267,15 @@ export default function StoreDetailsPage() {
                   {connection?.granted_scopes?.length ? <div className="flex flex-wrap gap-1.5">{connection.granted_scopes.map((scope) => <Badge key={scope} variant="muted">{scope}</Badge>)}</div> : <p className="text-xs text-slate-400">{t("noScopes")}</p>}
                 </div>
                 <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-500">{t("credentialsNotice")}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button type="button" onClick={() => void reauthorizeSalla()} disabled={connectionAction !== null || !store.salla_store_id}>
+                    <Link2 className="size-4" /> {connectionAction === "reauthorize" ? t("reauthorizing") : t("reauthorize")}
+                  </Button>
+                  <Button type="button" variant="destructive" onClick={() => void disconnectSalla()} disabled={connectionAction !== null || !connection?.connected}>
+                    <Unplug className="size-4" /> {connectionAction === "disconnect" ? t("disconnecting") : t("disconnect")}
+                  </Button>
+                </div>
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">{t("disconnectScopeNotice")}</p>
               </CardContent>
             </Card>
 
