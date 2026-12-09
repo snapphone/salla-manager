@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Dialog } from "@/components/ui/dialog";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useStores } from "@/hooks/use-stores";
 
@@ -40,6 +41,8 @@ export function TeamManagementPage() {
   const [roleName, setRoleName] = useState("");
   const [roleDescription, setRoleDescription] = useState("");
   const [savingRole, setSavingRole] = useState(false);
+  const [staffDialogOpen, setStaffDialogOpen] = useState(false);
+  const [roleDialogOpen, setRoleDialogOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [canManage, setCanManage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -118,6 +121,7 @@ export function TeamManagementPage() {
       const role = (await response.json()) as RoleRecord;
       setRoleName("");
       setRoleDescription("");
+      setRoleDialogOpen(false);
       setNotice(t("customRoleCreated"));
       await load();
       setSelectedRoleId(role.id);
@@ -177,6 +181,7 @@ export function TeamManagementPage() {
       setFullName("");
       setEmail("");
       setPassword("");
+      setStaffDialogOpen(false);
       setNotice(t("staffCreated"));
       await load();
     } catch (cause) {
@@ -221,15 +226,12 @@ export function TeamManagementPage() {
         {canManage ? (
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><UserPlus className="size-4 text-blue-700" /> {t("addStaff")}</CardTitle><p className="text-xs text-slate-500">{t("staffSeparate")}</p></CardHeader>
-            <CardContent>
-              <form onSubmit={createStaff} className="space-y-3">
+            <CardContent><Button className="w-full" onClick={() => setStaffDialogOpen(true)} disabled={!storeId}>{t("createAssignStaff")}</Button></CardContent>
                 <div><label htmlFor="staff-name" className="mb-1.5 block text-xs font-medium text-slate-600">{t("fullName")}</label><Input id="staff-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required maxLength={150} /></div>
                 <div><label htmlFor="staff-email" className="mb-1.5 block text-xs font-medium text-slate-600">{t("workEmail")}</label><Input id="staff-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={320} /></div>
                 <div><label htmlFor="staff-password" className="mb-1.5 block text-xs font-medium text-slate-600">{t("temporaryPassword")}</label><Input id="staff-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={12} autoComplete="new-password" /><p className="mt-1 text-[11px] text-slate-400">{t("passwordHelp")}</p></div>
                 <div><label htmlFor="staff-role" className="mb-1.5 block text-xs font-medium text-slate-600">{t("role")}</label><Select id="staff-role" className="w-full" value={roleId} onChange={(event) => setRoleId(event.target.value)} required><option value="">{t("selectRole")}</option>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</Select></div>
                 <Button type="submit" className="w-full" disabled={saving || !storeId || !roleId}>{saving ? t("creating") : t("createAssignStaff")}</Button>
-              </form>
-            </CardContent>
           </Card>
   
         ) : (
@@ -243,6 +245,22 @@ export function TeamManagementPage() {
           </Card>
         )}
       </div>
+      <Dialog open={staffDialogOpen} onClose={() => { if (!saving) setStaffDialogOpen(false); }} title={t("addStaff")} description={t("staffSeparate")}>
+        <form onSubmit={createStaff} className="space-y-3">
+          <div><label htmlFor="staff-name" className="mb-1.5 block text-xs font-medium text-slate-600">{t("fullName")}</label><Input id="staff-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required maxLength={150} /></div>
+          <div><label htmlFor="staff-email" className="mb-1.5 block text-xs font-medium text-slate-600">{t("workEmail")}</label><Input id="staff-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={320} /></div>
+          <div><label htmlFor="staff-password" className="mb-1.5 block text-xs font-medium text-slate-600">{t("temporaryPassword")}</label><Input id="staff-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={12} autoComplete="new-password" /><p className="mt-1 text-[11px] text-slate-400">{t("passwordHelp")}</p></div>
+          <div><label htmlFor="staff-role" className="mb-1.5 block text-xs font-medium text-slate-600">{t("role")}</label><Select id="staff-role" className="w-full" value={roleId} onChange={(event) => setRoleId(event.target.value)} required><option value="">{t("selectRole")}</option>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</Select></div>
+          <Button type="submit" className="w-full" disabled={saving || !storeId || !roleId}>{saving ? t("creating") : t("createAssignStaff")}</Button>
+        </form>
+      </Dialog>
+      <Dialog open={roleDialogOpen} onClose={() => { if (!savingRole) setRoleDialogOpen(false); }} title={t("createCustomRole")}>
+        <form onSubmit={createRole} className="space-y-3">
+          <Input value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder={t("roleName")} required minLength={2} maxLength={80} />
+          <Input value={roleDescription} onChange={(event) => setRoleDescription(event.target.value)} placeholder={t("roleDescription")} maxLength={2000} />
+          <Button type="submit" disabled={savingRole}>{t("createRole")}</Button>
+        </form>
+      </Dialog>
       {canManage ? (
         <Card className="mt-5">
           <CardHeader><CardTitle>{t("rolesPermissions")}</CardTitle><p className="text-xs text-slate-500">{t("rolesHelp")}</p></CardHeader>
@@ -253,12 +271,7 @@ export function TeamManagementPage() {
                 <Select id="role-select" className="w-full" value={selectedRoleId} onChange={(event) => setSelectedRoleId(event.target.value)}>
                   {roles.map((role) => <option key={role.id} value={role.id}>{role.name}{role.is_system ? " · " + t("builtIn") : ""}</option>)}
                 </Select>
-                <form onSubmit={createRole} className="mt-5 space-y-2 rounded-xl bg-slate-50 p-4">
-                  <p className="text-xs font-semibold text-slate-700">{t("createCustomRole")}</p>
-                  <Input value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder={t("roleName")} required minLength={2} maxLength={80} />
-                  <Input value={roleDescription} onChange={(event) => setRoleDescription(event.target.value)} placeholder={t("roleDescription")} maxLength={2000} />
-                  <Button type="submit" variant="secondary" size="sm" disabled={savingRole}>{t("createRole")}</Button>
-                </form>
+                <Button className="mt-5" variant="secondary" onClick={() => setRoleDialogOpen(true)}>{t("createCustomRole")}</Button>
               </div>
               <div>
                 <div className="mb-3 flex items-center justify-between">
