@@ -100,7 +100,7 @@ export default function StoresPage() {
             <div><label htmlFor="store-name" className="mb-1.5 block text-xs font-medium text-slate-600">{t("storeName")}</label><Input id="store-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={200} /></div>
             <div><label htmlFor="merchant-id" className="mb-1.5 block text-xs font-medium text-slate-600">{t("merchantId")}</label><Input id="merchant-id" value={merchantId} onChange={(event) => setMerchantId(event.target.value)} maxLength={100} required /></div>
             <div><label htmlFor="store-domain" className="mb-1.5 block text-xs font-medium text-slate-600">{t("storeDomainOptional")}</label><Input id="store-domain" value={domain} onChange={(event) => setDomain(event.target.value)} maxLength={255} placeholder="store.salla.sa" /></div>
-            <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><label htmlFor="store-currency" className="mb-1.5 block text-xs font-medium text-slate-600">{t("currency")}</label><Input id="store-currency" value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3} required /></div><Button type="submit" disabled={saving}>{saving ? common("saving") : t("addStore")}</Button></div>
+            <div><label htmlFor="store-currency" className="mb-1.5 block text-xs font-medium text-slate-600">{t("currency")}</label><Input id="store-currency" value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3} required /></div>
           <div className="flex justify-end sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? common("saving") : t("addStore")}</Button></div>
         </form>
       </Dialog>
