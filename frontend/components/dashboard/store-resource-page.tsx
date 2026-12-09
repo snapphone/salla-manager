@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Dialog } from "@/components/ui/dialog";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useStores } from "@/hooks/use-stores";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -306,13 +307,15 @@ export function StoreResourcePage({ resource }: { resource: ResourceKey }) {
 
       {error ? <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       {syncMessage ? <div role="status" className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{syncMessage}</div> : null}
-      {resource === "inventory" && adjustmentVariant ? <Card className="mb-5"><CardContent className="pt-5"><form onSubmit={submitAdjustment} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="sm:col-span-2"><p className="text-sm font-semibold">{t("adjustmentTitle", { product: String(adjustmentVariant.product_name || t("variant")) })}</p><p className="text-xs text-slate-500">{t("skuLabel", { sku: String(adjustmentVariant.sku || "—") })}</p></div>
-        <Input aria-label={t("quantityChange")} type="number" step="1" value={quantityDelta} onChange={(event) => setQuantityDelta(event.target.value)} required />
-        <Input aria-label={t("reason")} value={adjustmentReason} onChange={(event) => setAdjustmentReason(event.target.value)} minLength={3} maxLength={100} required />
-        <Input aria-label={t("adjustmentNote")} placeholder={t("optionalNote")} value={adjustmentNote} onChange={(event) => setAdjustmentNote(event.target.value)} maxLength={2000} />
-        <div className="flex gap-2"><Button type="submit" disabled={adjusting}>{adjusting ? t("saving") : t("saveAdjustment")}</Button><Button type="button" variant="secondary" onClick={() => setAdjustmentVariant(null)} disabled={adjusting}>{t("cancel")}</Button></div>
-      </form></CardContent></Card> : null}
+      <Dialog open={resource === "inventory" && Boolean(adjustmentVariant)} onClose={() => { if (!adjusting) setAdjustmentVariant(null); }} title={adjustmentVariant ? t("adjustmentTitle", { product: String(adjustmentVariant.product_name || t("variant")) }) : t("adjustStock")}>
+        {adjustmentVariant ? <form onSubmit={submitAdjustment} className="grid gap-3 sm:grid-cols-2">
+          <p className="text-xs text-slate-500 sm:col-span-2">{t("skuLabel", { sku: String(adjustmentVariant.sku || "—") })}</p>
+          <Input aria-label={t("quantityChange")} type="number" step="1" value={quantityDelta} onChange={(event) => setQuantityDelta(event.target.value)} required />
+          <Input aria-label={t("reason")} value={adjustmentReason} onChange={(event) => setAdjustmentReason(event.target.value)} minLength={3} maxLength={100} required />
+          <Input className="sm:col-span-2" aria-label={t("adjustmentNote")} placeholder={t("optionalNote")} value={adjustmentNote} onChange={(event) => setAdjustmentNote(event.target.value)} maxLength={2000} />
+          <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={adjusting}>{adjusting ? t("saving") : t("saveAdjustment")}</Button><Button type="button" variant="secondary" onClick={() => setAdjustmentVariant(null)} disabled={adjusting}>{t("cancel")}</Button></div>
+        </form> : null}
+      </Dialog>
       {syncJobs.length ? (
         <Card className="mb-5">
           <CardContent className="pt-5">
