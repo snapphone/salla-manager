@@ -103,6 +103,5 @@ export function APIKeysPage() {
             {!item.revoked_at ? <div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" disabled={busy} onClick={() => void action(item.id, "rotate")}><RefreshCw className="size-3.5" /> {t("rotate")}</Button><Button size="sm" variant="danger" disabled={busy} onClick={() => void action(item.id, "revoke")}><Ban className="size-3.5" /> {t("revoke")}</Button></div> : null}
           </div>)}</div>}
       </CardContent></Card>
-    </div>
   </>;
 }
