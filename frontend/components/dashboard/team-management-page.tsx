@@ -248,6 +248,7 @@ export function TeamManagementPage() {
         )}
       </div>
       <Dialog open={staffDialogOpen} onClose={() => { if (!saving) setStaffDialogOpen(false); }} title={t("addStaff")} description={t("staffSeparate")}>
+        {error ? <p role="alert" className="mb-3 text-sm text-rose-700">{error}</p> : null}
         <form onSubmit={createStaff} className="space-y-3">
           <div><label htmlFor="staff-name" className="mb-1.5 block text-xs font-medium text-slate-600">{t("fullName")}</label><Input id="staff-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required maxLength={150} /></div>
           <div><label htmlFor="staff-email" className="mb-1.5 block text-xs font-medium text-slate-600">{t("workEmail")}</label><Input id="staff-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={320} /></div>
@@ -257,6 +258,7 @@ export function TeamManagementPage() {
         </form>
       </Dialog>
       <Dialog open={permissionsDialogOpen} onClose={() => { if (!savingRole) setPermissionsDialogOpen(false); }} title={t("allowedPermissions")}>
+        {error ? <p role="alert" className="mb-3 text-sm text-rose-700">{error}</p> : null}
         <div className="grid gap-2 sm:grid-cols-2">
           {permissions.map((permission) => (
             <label key={permission.id} className="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 hover:bg-slate-50">
@@ -268,6 +270,7 @@ export function TeamManagementPage() {
         <div className="mt-4 flex justify-end"><Button onClick={() => void saveRolePermissions()} disabled={savingRole || !selectedRoleId}>{t("savePermissions")}</Button></div>
       </Dialog>
             <Dialog open={roleDialogOpen} onClose={() => { if (!savingRole) setRoleDialogOpen(false); }} title={t("createCustomRole")}>
+        {error ? <p role="alert" className="mb-3 text-sm text-rose-700">{error}</p> : null}
         <form onSubmit={createRole} className="space-y-3">
           <Input value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder={t("roleName")} required minLength={2} maxLength={80} />
           <Input value={roleDescription} onChange={(event) => setRoleDescription(event.target.value)} placeholder={t("roleDescription")} maxLength={2000} />
