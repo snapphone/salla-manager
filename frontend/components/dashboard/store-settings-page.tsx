@@ -141,6 +141,7 @@ export function StoreSettingsPage() {
       </div>
       <Dialog open={dialogOpen} onClose={() => { if (!saving) setDialogOpen(false); }} title={newKey ? t("createSetting") : selectedKey ? t("editSetting") : t("newSetting")} description={t("jsonObjectHelp")}>
         <form onSubmit={saveSetting} className="space-y-4">
+          {error ? <p role="alert" className="text-sm text-rose-700">{error}</p> : null}
               <div><label htmlFor="setting-key" className="mb-1.5 block text-xs font-medium text-slate-600">{t("settingKey")}</label>
                 <Input id="setting-key" value={newKey || selectedKey} onChange={(event) => { setNewKey(event.target.value); setNotice(""); }} placeholder={t("keyPlaceholder")} required maxLength={120} />
               </div>
