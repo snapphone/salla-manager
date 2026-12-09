@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Dialog } from "@/components/ui/dialog";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useStores } from "@/hooks/use-stores";
 
@@ -28,6 +29,7 @@ export function StoreSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!storeId && stores.length) setStoreId(stores[0].id);
@@ -61,6 +63,7 @@ export function StoreSettingsPage() {
     setNewKey("");
     setValueText(JSON.stringify(settings[key], null, 2));
     setNotice("");
+    setDialogOpen(true);
   }
 
   async function saveSetting(event: FormEvent<HTMLFormElement>) {
@@ -93,6 +96,7 @@ export function StoreSettingsPage() {
         throw new Error(message);
       }
       setNotice(t("saved"));
+      setDialogOpen(false);
       setNewKey("");
       await load();
       setSelectedKey(key);
@@ -132,8 +136,11 @@ export function StoreSettingsPage() {
         </Card>
         <Card>
           <CardHeader><CardTitle>{newKey ? t("createSetting") : selectedKey ? t("editSetting") : t("newSetting")}</CardTitle><p className="text-xs text-slate-500">{t("jsonObjectHelp")}</p></CardHeader>
-          <CardContent>
-            <form onSubmit={saveSetting} className="space-y-4">
+          <CardContent><Button onClick={() => { setNewKey(""); setSelectedKey(""); setValueText("{}"); setDialogOpen(true); }}>{t("newSetting")}</Button></CardContent>
+        </Card>
+      </div>
+      <Dialog open={dialogOpen} onClose={() => { if (!saving) setDialogOpen(false); }} title={newKey ? t("createSetting") : selectedKey ? t("editSetting") : t("newSetting")} description={t("jsonObjectHelp")}>
+        <form onSubmit={saveSetting} className="space-y-4">
               <div><label htmlFor="setting-key" className="mb-1.5 block text-xs font-medium text-slate-600">{t("settingKey")}</label>
                 <Input id="setting-key" value={newKey || selectedKey} onChange={(event) => { setNewKey(event.target.value); setNotice(""); }} placeholder={t("keyPlaceholder")} required maxLength={120} />
               </div>
@@ -144,10 +151,8 @@ export function StoreSettingsPage() {
                 <Button type="submit" disabled={saving || !storeId}><Save className="size-4" /> {saving ? common("saving") : t("saveSetting")}</Button>
                 <Button type="button" variant="secondary" onClick={() => { setNewKey(""); setSelectedKey(""); setValueText("{}"); }}>{t("newKey")}</Button>
               </div>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+        </form>
+      </Dialog>
     </>
   );
 }
