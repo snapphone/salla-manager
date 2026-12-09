@@ -44,6 +44,13 @@ def list_coupons(store_id: UUID, keyword: str | None = Query(None, max_length=10
     if keyword: params["keyword"] = keyword
     return _request(db, user, store_id, resource="coupons", method="GET", path="coupons", params=params)
 
+@router.get("/coupons/{coupon_id}")
+def coupon_details(store_id: UUID, coupon_id: int, user: User = Depends(get_current_user),
+                   db: Session = Depends(get_db)) -> Any:
+    return _request(db, user, store_id, resource="coupons", method="GET",
+                    path=f"coupons/{coupon_id}")
+
+
 @router.post("/coupons")
 def create_coupon(store_id: UUID, payload: dict[str, Any] = Body(...),
                   user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Any:
@@ -69,6 +76,13 @@ def list_special_offers(store_id: UUID, page: int = Query(1, ge=1),
                         user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Any:
     return _request(db, user, store_id, resource="specialoffers", method="GET",
                     path="specialoffers", params={"page": page})
+
+@router.get("/special-offers/{offer_id}")
+def special_offer_details(store_id: UUID, offer_id: int, user: User = Depends(get_current_user),
+                          db: Session = Depends(get_db)) -> Any:
+    return _request(db, user, store_id, resource="specialoffers", method="GET",
+                    path=f"specialoffers/{offer_id}")
+
 
 @router.post("/special-offers")
 def create_special_offer(store_id: UUID, payload: dict[str, Any] = Body(...),
