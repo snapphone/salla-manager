@@ -271,7 +271,7 @@ export default function StoreDetailsPage() {
                   <Button type="button" onClick={() => void reauthorizeSalla()} disabled={connectionAction !== null || !store.salla_store_id}>
                     <Link2 className="size-4" /> {connectionAction === "reauthorize" ? t("reauthorizing") : t("reauthorize")}
                   </Button>
-                  <Button type="button" variant="destructive" onClick={() => void disconnectSalla()} disabled={connectionAction !== null || !connection?.connected}>
+                  <Button type="button" variant="danger" onClick={() => void disconnectSalla()} disabled={connectionAction !== null || !connection?.connected}>
                     <Unplug className="size-4" /> {connectionAction === "disconnect" ? t("disconnecting") : t("disconnect")}
                   </Button>
                 </div>
