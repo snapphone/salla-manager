@@ -132,42 +132,49 @@ export function OffersPage() {
 
     setSaving(true);
     setError("");
-    const body = tab === "coupons"
-      ? {
-          code: code.trim(),
-          type: kind,
-          amount: discountAmount,
-          free_shipping: false,
-          expiry_date: expiry,
-          exclude_sale_products: false,
-          is_apply_with_offer: true,
-        }
-      : {
-          name: code.trim(),
-          message: code.trim(),
-          applied_channel: "browser_and_application",
-          offer_type: "buy_x_get_y",
-          applied_to: "product",
-          start_date: new Date().toISOString().slice(0, 10),
-          expiry_date: expiry,
-          min_purchase_amount: 0,
-          buy: {
-            type: "product",
-            quantity: 1,
-            products: [sallaProductId],
-          },
-          get: {
-            type: "product",
-            discount_type: kind,
-            discount_amount: discountAmount,
-            quantity: 1,
-            products: [sallaProductId],
-          },
-        };
+    const body = editingId && editPayload
+      ? tab === "coupons"
+        ? { ...editPayload, code: code.trim(), type: kind, amount: discountAmount, expiry_date: expiry }
+        : {
+            ...editPayload,
+            name: code.trim(),
+            message: code.trim(),
+            expiry_date: expiry,
+            get: { ...(editPayload.get || {}), discount_type: kind, discount_amount: discountAmount },
+          }
+      : tab === "coupons"
+        ? {
+            code: code.trim(),
+            type: kind,
+            amount: discountAmount,
+            free_shipping: false,
+            expiry_date: expiry,
+            exclude_sale_products: false,
+            is_apply_with_offer: true,
+          }
+        : {
+            name: code.trim(),
+            message: code.trim(),
+            applied_channel: "browser_and_application",
+            offer_type: "buy_x_get_y",
+            applied_to: "product",
+            start_date: new Date().toISOString().slice(0, 10),
+            expiry_date: expiry,
+            min_purchase_amount: 0,
+            buy: { type: "product", quantity: 1, products: [sallaProductId] },
+            get: {
+              type: "product",
+              discount_type: kind,
+              discount_amount: discountAmount,
+              quantity: 1,
+              products: [sallaProductId],
+            },
+          };
 
     try {
-      const response = await apiFetch("/stores/" + storeId + "/marketing/" + resource, {
-        method: "POST",
+      const endpoint = "/stores/" + storeId + "/marketing/" + resource;
+      const response = await apiFetch(editingId ? endpoint + "/" + editingId : endpoint, {
+        method: editingId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
@@ -175,8 +182,10 @@ export function OffersPage() {
         const payload = await response.json().catch(() => ({})) as { detail?: string };
         throw new Error(payload.detail || t("saveFailed") + " (" + response.status + ")");
       }
-      setNotice(t("created"));
+      setNotice(editingId ? t("updated") : t("created"));
       setFormOpen(false);
+      setEditingId(null);
+      setEditPayload(null);
       setCode("");
       setExpiry("");
       setProductId("");
