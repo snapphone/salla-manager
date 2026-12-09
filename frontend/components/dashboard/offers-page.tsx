@@ -140,7 +140,16 @@ export function OffersPage() {
             name: code.trim(),
             message: code.trim(),
             expiry_date: expiry,
-            get: { ...(editPayload.get || {}), discount_type: kind, discount_amount: discountAmount },
+            buy: {
+              ...(editPayload.buy || {}),
+              products: [sallaProductId],
+            },
+            get: {
+              ...(editPayload.get || {}),
+              discount_type: kind,
+              discount_amount: discountAmount,
+              products: [sallaProductId],
+            },
           }
       : tab === "coupons"
         ? {
@@ -303,11 +312,15 @@ export function OffersPage() {
           </Select>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant={tab === "coupons" ? "default" : "secondary"} onClick={() => setTab("coupons")}>
+          <Button variant={tab === "coupons" ? "default" : "secondary"} onClick={() => {
+            setTab("coupons"); setFormOpen(false); setEditingId(null); setEditPayload(null);
+          }}>
             <Tag className="size-4" />
             {t("coupons")}
           </Button>
-          <Button variant={tab === "offers" ? "default" : "secondary"} onClick={() => setTab("offers")}>
+          <Button variant={tab === "offers" ? "default" : "secondary"} onClick={() => {
+            setTab("offers"); setFormOpen(false); setEditingId(null); setEditPayload(null);
+          }}>
             <Gift className="size-4" />
             {t("specialOffers")}
           </Button>
