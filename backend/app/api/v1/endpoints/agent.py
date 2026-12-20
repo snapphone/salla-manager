@@ -4,7 +4,7 @@ import unicodedata
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -122,46 +122,72 @@ def verify_customer_agent_api_key(
     return authenticate_api_key(db, x_api_key)
 
 
-def _normalize_saudi_mobile(phone: str) -> str:
-    """Normalize common Saudi mobile formats to the canonical 9665XXXXXXXX form.
+def _normalize_phone(phone: str, country: str | None = None) -> tuple[str, set[str]]:
+    """Parse a phone number and return E.164 plus safe stored-number variants.
 
-    Accepts local 05XXXXXXXX / 5XXXXXXXX numbers and international
-    +9665XXXXXXXX / 009665XXXXXXXX numbers. Also tolerates a duplicated
-    national trunk zero after the country code (96605... / 0096605...),
-    whitespace and punctuation, and Arabic-Indic decimal digits.
+    International numbers should include a leading + (or 00) country calling
+    code. National-format input is parsed using the supplied ISO 3166-1 alpha-2
+    country; SA remains the compatibility default for existing Saudi workflows.
     """
-    digits = "".join(
+    normalized = "".join(
         str(unicodedata.digit(character))
-        for character in phone
         if character.isdecimal()
+        else character
+        for character in phone.strip()
+        if character.isdecimal() or character == "+"
     )
+    if not normalized or normalized.count("+") > 1 or ("+" in normalized and not normalized.startswith("+")):
+        raise HTTPException(status_code=422, detail="Phone must be a valid international phone number")
 
-    if digits.startswith("00966"):
-        digits = digits[5:]
-    elif digits.startswith("966"):
-        digits = digits[3:]
+    if normalized.startswith("00"):
+        normalized = "+" + normalized[2:]
 
-    # The national trunk prefix 0 is not used after the country code.
-    if digits.startswith("05"):
-        digits = digits[1:]
+    region = (country or "SA").strip().upper()
+    if len(region) != 2 or phonenumbers.country_code_for_region(region) == 0:
+        raise HTTPException(status_code=422, detail="country must be a supported two-letter ISO country code")
 
-    if len(digits) != 9 or not digits.startswith("5"):
+    # Preserve compatibility with older Saudi integrations that sent the
+    # country calling code without '+' and occasionally duplicated the trunk 0.
+    if region == "SA" and not normalized.startswith("+"):
+        if normalized.startswith("9660"):
+            normalized = "+966" + normalized[4:]
+        elif normalized.startswith("966"):
+            normalized = "+" + normalized
+
+    try:
+        parsed = phonenumbers.parse(normalized, region)
+    except phonenumbers.NumberParseException as exc:
         raise HTTPException(
             status_code=422,
-            detail="Phone must be a valid Saudi mobile number (05XXXXXXXX or +9665XXXXXXXX)",
+            detail="Phone must be a valid international phone number; include country when using national format",
+        ) from exc
+
+    if not phonenumbers.is_valid_number(parsed):
+        raise HTTPException(
+            status_code=422,
+            detail="Phone must be a valid international phone number; include country when using national format",
         )
 
-    return "966" + digits
+    e164 = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
+    # Salla data may contain E.164, 00-prefixed international, or national
+    # formatting. National variants are interpreted in the requested region.
+    national = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.NATIONAL)
+    variants = {
+        "".join(character for character in value if character.isdecimal())
+        for value in (e164, national, phonenumbers.national_significant_number(parsed), "00" + e164[1:])
+    }
+    return e164, {value for value in variants if value}
 
 
 @router.get("/customers/by-phone")
 def get_customer_by_phone(
     store_id: UUID = Query(..., description="Internal Salla Manager store UUID"),
-    phone: str = Query(..., min_length=9, max_length=30),
+    phone: str = Query(..., min_length=5, max_length=30, description="Phone in international format or national format with country"),
+    country: str | None = Query(default=None, min_length=2, max_length=2, description="ISO 3166-1 alpha-2 country code for national-format phone input; defaults to SA for backward compatibility"),
     api_key: APIKey = Depends(verify_customer_agent_api_key),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Find one customer by Saudi mobile number in one explicitly authorized store."""
+    """Find one customer by international phone number in one authorized store."""
     if "customers.read" not in (api_key.scopes or []):
         raise HTTPException(status_code=403, detail="API key lacks customers.read scope")
     if str(store_id) not in (api_key.store_ids or []):
@@ -171,19 +197,12 @@ def get_customer_by_phone(
     if store is None or not store.is_active:
         raise HTTPException(status_code=404, detail="Store not found")
 
-    normalized_phone = _normalize_saudi_mobile(phone)
+    normalized_phone, phone_variants = _normalize_phone(phone, country)
     stored_digits = func.regexp_replace(Customer.mobile, "[^0-9]", "", "g")
-    stored_phone = case(
-        (stored_digits.like("00966%"), func.substring(stored_digits, 3)),
-        (stored_digits.like("966%"), stored_digits),
-        (stored_digits.like("05%"), func.concat("966", func.substring(stored_digits, 2))),
-        (stored_digits.like("5%"), func.concat("966", stored_digits)),
-        else_=stored_digits,
-    )
     matches = db.scalars(
         select(Customer).where(
             Customer.store_id == store_id,
-            stored_phone == normalized_phone,
+            stored_digits.in_(sorted(phone_variants)),
         ).order_by(Customer.id.asc()).limit(2)
     ).all()
     if len(matches) > 1:
