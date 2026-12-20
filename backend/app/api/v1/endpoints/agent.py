@@ -1,5 +1,6 @@
 """Service-authenticated, store-scoped read endpoints for AI agents."""
 import secrets
+import unicodedata
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -122,20 +123,35 @@ def verify_customer_agent_api_key(
 
 
 def _normalize_saudi_mobile(phone: str) -> str:
-    """Normalize supported Saudi mobile formats to 9665XXXXXXXX."""
-    digits = "".join(character for character in phone if character.isdigit())
+    """Normalize common Saudi mobile formats to the canonical 9665XXXXXXXX form.
+
+    Accepts local 05XXXXXXXX / 5XXXXXXXX numbers and international
+    +9665XXXXXXXX / 009665XXXXXXXX numbers. Also tolerates a duplicated
+    national trunk zero after the country code (96605... / 0096605...),
+    whitespace and punctuation, and Arabic-Indic decimal digits.
+    """
+    digits = "".join(
+        str(unicodedata.digit(character))
+        for character in phone
+        if character.isdecimal()
+    )
+
     if digits.startswith("00966"):
-        digits = digits[2:]
-    elif digits.startswith("05"):
-        digits = "966" + digits[1:]
-    elif digits.startswith("5") and len(digits) == 9:
-        digits = "966" + digits
-    if len(digits) != 12 or not digits.startswith("9665"):
+        digits = digits[5:]
+    elif digits.startswith("966"):
+        digits = digits[3:]
+
+    # The national trunk prefix 0 is not used after the country code.
+    if digits.startswith("05"):
+        digits = digits[1:]
+
+    if len(digits) != 9 or not digits.startswith("5"):
         raise HTTPException(
             status_code=422,
             detail="Phone must be a valid Saudi mobile number (05XXXXXXXX or +9665XXXXXXXX)",
         )
-    return digits
+
+    return "966" + digits
 
 
 @router.get("/customers/by-phone")
