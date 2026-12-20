@@ -9,3 +9,4 @@ cryptography
 pwdlib[argon2]>=0.2,<1.0
 PyJWT[crypto]>=2.10,<3.0
 tzdata>=2024.1
+phonenumbers>=8.13,<10.0
