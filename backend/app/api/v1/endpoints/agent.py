@@ -1,6 +1,8 @@
 """Service-authenticated, store-scoped read endpoints for AI agents."""
 import secrets
 import unicodedata
+
+import phonenumbers
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
