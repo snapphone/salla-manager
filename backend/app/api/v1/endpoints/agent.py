@@ -17,6 +17,26 @@ from app.services.api_keys import authenticate_api_key
 router = APIRouter(prefix="/agent", tags=["AI agent"])
 
 
+def verify_managed_agent_api_key(
+    x_api_key: str = Header(..., alias="X-API-Key"),
+    db: Session = Depends(get_db),
+) -> APIKey:
+    """Authenticate a managed API key for service-to-service agent routes."""
+    return authenticate_api_key(db, x_api_key)
+
+
+def _require_agent_api_key_scope(
+    api_key: APIKey,
+    *,
+    store_id: UUID,
+    permission: str,
+) -> None:
+    """Enforce both endpoint permission and explicit per-store API key scope."""
+    if permission not in (api_key.scopes or []):
+        raise HTTPException(status_code=403, detail=f"API key lacks {permission} scope")
+    if str(store_id) not in (api_key.store_ids or []):
+        raise HTTPException(status_code=403, detail="API key is not authorized for this store")
+
 def _escape_like(value: str) -> str:
     """Treat user-provided LIKE metacharacters as literal search characters."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -107,26 +127,6 @@ def list_agent_products(
     }
 
 
-
-def verify_managed_agent_api_key(
-    x_api_key: str = Header(..., alias="X-API-Key"),
-    db: Session = Depends(get_db),
-) -> APIKey:
-    """Authenticate a managed API key for service-to-service agent routes."""
-    return authenticate_api_key(db, x_api_key)
-
-
-def _require_agent_api_key_scope(
-    api_key: APIKey,
-    *,
-    store_id: UUID,
-    permission: str,
-) -> None:
-    """Enforce both endpoint permission and explicit per-store API key scope."""
-    if permission not in (api_key.scopes or []):
-        raise HTTPException(status_code=403, detail=f"API key lacks {permission} scope")
-    if str(store_id) not in (api_key.store_ids or []):
-        raise HTTPException(status_code=403, detail="API key is not authorized for this store")
 
 
 def _normalize_phone(phone: str, country: str | None = None) -> tuple[str, set[str]]:
