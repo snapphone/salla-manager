@@ -15,6 +15,34 @@ from app.services.authorization import require_permission, require_store_permiss
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 
+def _default_store_selection(db: Session, user: User) -> tuple[list[UUID], str]:
+    """Resolve default analytics stores without widening a managed API key's scope."""
+    api_key_store_ids = getattr(user, "_api_key_store_ids", None)
+    store_statement = select(Store.id).where(Store.is_active.is_(True))
+
+    if api_key_store_ids is not None:
+        # An empty key scope is deliberately an empty result, including for
+        # platform administrators. Never fall back to the owner's wider access.
+        scoped_ids: list[UUID] = []
+        for value in api_key_store_ids:
+            try:
+                scoped_ids.append(UUID(str(value)))
+            except (TypeError, ValueError, AttributeError):
+                continue
+        if not scoped_ids:
+            return [], "api_key_stores"
+        store_statement = store_statement.where(Store.id.in_(scoped_ids))
+        return list(db.scalars(store_statement).all()), "api_key_stores"
+
+    if not user.is_platform_admin:
+        store_statement = store_statement.join(
+            UserStoreAccess, UserStoreAccess.store_id == Store.id
+        ).where(UserStoreAccess.user_id == user.id)
+    store_ids = list(db.scalars(store_statement).all())
+    scope = "assigned_stores" if not user.is_platform_admin else "all_stores"
+    return store_ids, scope
+
+
 @router.get("/summary")
 def analytics_summary(
     store_ids: list[UUID] = Query(default=[]),
@@ -44,13 +72,7 @@ def analytics_summary(
                 raise HTTPException(status_code=404, detail="Store not found")
         scope = "store" if len(store_ids) == 1 else "selected_stores"
     else:
-        store_statement = select(Store.id).where(Store.is_active.is_(True))
-        if not user.is_platform_admin:
-            store_statement = store_statement.join(
-                UserStoreAccess, UserStoreAccess.store_id == Store.id
-            ).where(UserStoreAccess.user_id == user.id)
-        store_ids = list(db.scalars(store_statement).all())
-        scope = "assigned_stores" if not user.is_platform_admin else "all_stores"
+        store_ids, scope = _default_store_selection(db, user)
 
     start_at = datetime.combine(start_date, time.min, tzinfo=timezone.utc)
     end_at = datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=timezone.utc)
