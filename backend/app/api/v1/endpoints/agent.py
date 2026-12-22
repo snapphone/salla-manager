@@ -1,5 +1,4 @@
 """Service-authenticated, store-scoped read endpoints for AI agents."""
-import secrets
 import unicodedata
 
 import phonenumbers
@@ -9,7 +8,6 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.database import get_db
 from app.models import Customer, Order, Product, ProductVariant, Store
 from app.api.v1.endpoints.products import _base_statement, _product_payload
@@ -17,14 +15,6 @@ from app.models.api_key import APIKey
 from app.services.api_keys import authenticate_api_key
 
 router = APIRouter(prefix="/agent", tags=["AI agent"])
-
-
-def verify_agent_api_key(x_api_key: str = Header(..., alias="X-API-Key")) -> bool:
-    """Authenticate trusted service-to-service callers without staff JWTs."""
-    expected = settings.api_key.get_secret_value()
-    if not secrets.compare_digest(x_api_key, expected):
-        raise HTTPException(status_code=401, detail="Invalid API key")
-    return True
 
 
 def _escape_like(value: str) -> str:
@@ -69,14 +59,16 @@ def list_agent_products(
     status_filter: str | None = Query(default=None, alias="status", min_length=1, max_length=50),
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0, le=1_000_000),
-    authenticated: bool = Depends(verify_agent_api_key),
+    api_key: APIKey = Depends(verify_managed_agent_api_key),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Return a paginated product catalog for exactly one active store.
+    """Return a paginated product catalog for exactly one authorized active store.
 
     Search supports product name, description, Salla product ID, variant name,
-    SKU and barcode. A store UUID is mandatory; no all-stores query is allowed.
+    SKU and barcode. A managed key with products.read and explicit store scope
+    is mandatory; no all-stores query is allowed.
     """
+    _require_agent_api_key_scope(api_key, store_id=store_id, permission="products.read")
     store = db.get(Store, store_id)
     if store is None or not store.is_active:
         raise HTTPException(status_code=404, detail="Store not found")
@@ -116,12 +108,25 @@ def list_agent_products(
 
 
 
-def verify_customer_agent_api_key(
+def verify_managed_agent_api_key(
     x_api_key: str = Header(..., alias="X-API-Key"),
     db: Session = Depends(get_db),
 ) -> APIKey:
-    """Authenticate a managed key for customer lookup agents."""
+    """Authenticate a managed API key for service-to-service agent routes."""
     return authenticate_api_key(db, x_api_key)
+
+
+def _require_agent_api_key_scope(
+    api_key: APIKey,
+    *,
+    store_id: UUID,
+    permission: str,
+) -> None:
+    """Enforce both endpoint permission and explicit per-store API key scope."""
+    if permission not in (api_key.scopes or []):
+        raise HTTPException(status_code=403, detail=f"API key lacks {permission} scope")
+    if str(store_id) not in (api_key.store_ids or []):
+        raise HTTPException(status_code=403, detail="API key is not authorized for this store")
 
 
 def _normalize_phone(phone: str, country: str | None = None) -> tuple[str, set[str]]:
@@ -186,14 +191,11 @@ def get_customer_by_phone(
     store_id: UUID = Query(..., description="Internal Salla Manager store UUID"),
     phone: str = Query(..., min_length=5, max_length=30, description="Phone in international format or national format with country"),
     country: str | None = Query(default=None, min_length=2, max_length=2, description="ISO 3166-1 alpha-2 country code for national-format phone input; defaults to SA for backward compatibility"),
-    api_key: APIKey = Depends(verify_customer_agent_api_key),
+    api_key: APIKey = Depends(verify_managed_agent_api_key),
     db: Session = Depends(get_db),
 ) -> dict:
     """Find one customer by international phone number in one authorized store."""
-    if "customers.read" not in (api_key.scopes or []):
-        raise HTTPException(status_code=403, detail="API key lacks customers.read scope")
-    if str(store_id) not in (api_key.store_ids or []):
-        raise HTTPException(status_code=403, detail="API key is not authorized for this store")
+    _require_agent_api_key_scope(api_key, store_id=store_id, permission="customers.read")
 
     store = db.get(Store, store_id)
     if store is None or not store.is_active:
