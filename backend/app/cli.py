@@ -125,12 +125,12 @@ def main() -> int:
     bootstrap.add_argument("--name", required=True)
     recovery = subparsers.add_parser("reset-super-admin")
     recovery.add_argument("--user-id", required=True, type=uuid.UUID)
-    recovery.add_argument("--email", required=True)
     args = parser.parse_args()
     if args.command == "create-super-admin":
         return create_super_admin(args.email, args.name)
     if args.command == "reset-super-admin":
-        return reset_super_admin(args.user_id, args.email)
+        email = input("New Super Admin login email: ").strip()
+        return reset_super_admin(args.user_id, email)
     return 2
 
 
